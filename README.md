@@ -2,17 +2,17 @@
 
 # 🥚 Sistema de Gestión Avícola (`trabajo-gestion-gallinero`)
 
-Aplicación para el control integral de producción, métricas avícolas, sanidad y finanzas de un gallinero de +700 aves ponedoras. Desarrollado como proyecto práctico aplicando arquitectura en capas, diseño de bases de datos relacionales, patrones de diseño y algoritmos clásicos.
+Aplicación web progresiva (PWA) instalable en Android e iOS para el control integral de producción, métricas avícolas, sanidad y finanzas de un gallinero de 700 aves ponedoras. Desarrollado como proyecto práctico aplicando arquitectura en capas, diseño de bases de datos relacionales, patrones de diseño y algoritmos clásicos.
 
 ---
 
 ## 📋 Funcionalidades Principales
 
-- **Registro de Producción Diaria:** Carga de cantidad de huevos recolectados por fecha, huevos rotos y control de bajas del lote.
+- **Registro de Producción Diaria:** Carga rápida desde el celular de la cantidad de huevos recolectados por fecha y lote, clasificación por tamaño de maple (`prepostura`, `medianito`, `mediano`, `grande`, `extra`, `jumbo`) y control de bajas del lote.
 - **Métricas Avícolas y Postura Semanal:** Cálculo automático de porcentaje de postura diaria y semanal, promedio móvil y seguimiento de la curva de producción según las semanas de vida del lote (fecha de nacimiento: 22/07/2026).
-- **Control Sanitario y Vacunación:** Registro de fechas de vacunación, dosis/vía aplicada y alertas automáticas de próximas fechas de refuerzo.
-- **Gestión de Alimento e Insumos:** Registro detallado de compras de alimento (fecha, tipo, kilogramos/bolsas, costo y proveedor) para controlar el consumo del plantel.
-- **Gestión Comercial y Balance Financiero:** Registro de ventas diarias por modalidad (maple, cajón, docena), carga de gastos operativos (alimento, vacunas, insumos) y cálculo automático de ingresos brutos vs. ganancia neta real.
+- **Control Sanitario y Vacunación:** Registro histórico y futuro de vacunaciones, dosis/vía aplicada y alertas automáticas de próximas fechas de refuerzo.
+- **Gestión de Alimento e Insumos:** Registro de compras de alimento por bolsas de 25 kg (fecha, tipo, cantidad de bolsas, precio y proveedor) con cálculo automático de kilogramos totales consumidos.
+- **Gestión Comercial y Balance Financiero:** Registro de ventas diarias por maples de 30 huevos, carga de gastos operativos y cálculo en tiempo real de ingresos brutos, egresos, presupuesto actual y estado financiero (ganancia o pérdida).
 - **Dashboard y Gráficos de Evolución:** Visualización de tendencias históricas de postura semanal, producción diaria, ventas y balance entre gastos y ganancias mediante gráficos interactivos.
 - **Alertas de Rendimiento y Sanidad:** Notificaciones automáticas ante caídas significativas en el porcentaje de postura semanal o proximidad de vacunaciones programadas.
 
@@ -22,12 +22,12 @@ Aplicación para el control integral de producción, métricas avícolas, sanida
 
 El sistema está dividido en tres capas desacopladas comunicadas mediante una API REST en formato JSON:
 
-- **Base de Datos (`PostgreSQL`):** Esquema normalizado con integridad referencial, vistas analíticas para promedios semanales y balance de gastos/ganancias, y `TRIGGER`s para actualización automática de población activa.
-- **Backend Core (`Java` + `Maven`):** API HTTP liviana, persistencia con `JDBC` (`PreparedStatement` y transacciones), testing con `JUnit 5`, patrones de diseño GoF (posibles **DAO**, **Factory**, **Strategy**, **Observer**) y algoritmos de optimización.
-- **Frontend Web (`Python` + `Flask` + `HTML/CSS`):** Interfaz responsiva enfocada en usabilidad móvil para carga rápida de datos y visualización de gráficos con `Chart.js`.
-
+- **Base de Datos (`PostgreSQL`):** Esquema normalizado (`gallinero`) con dominios personalizados (`tipo_maple`), claves primarias subrogadas y compuestas, índices de consulta y `TRIGGER`s para actualización automática de población activa y validación de producción diaria.
+- **Backend Core (`Java 17` + `Maven`):** API HTTP liviana, persistencia con `JDBC` (`PreparedStatement` y transacciones), cálculo de balances y estado de ganancia/pérdida en la capa de servicios, testing con `JUnit 5` y patrones de diseño GoF (**DAO**, **Factory**, **Strategy**, **Observer**).
+- **Frontend Web PWA (`Python` + `Flask` + `HTML/CSS`):** Interfaz responsiva *mobile-first* instalable en Android e iOS para carga rápida de datos y visualización de gráficos con `Chart.js`.
 
 ---
+
 ## 📂 Estructura del Proyecto
 
 ```text
@@ -38,21 +38,20 @@ trabajo-gestion-gallinero/
 ├── README.md                    # Documentación general del proyecto
 │
 ├── database/                    # Capa de datos (PostgreSQL)
-│   ├── schema.sql               # Tablas normalizadas y restricciones de integridad
-│   ├── views.sql                # Vistas analíticas (postura semanal, balance ingresos/gastos)
-│   ├── triggers.sql             # Actualización automática de población activa
-│   ├── seed.sql                 # Datos de prueba iniciales (lote 22/07/2026)
+│   ├── schema.sql               # Esquema gallinero, tablas normalizadas, restricciones e índices
+│   ├── triggers.sql             # Actualización automática de población y validación de producción
+│   ├── seed.sql                 # Datos iniciales (lote 1 - nacimiento 22/07/2026)
 │   └── migrations/              # Evoluciones versionadas del esquema
 │
 ├── backend/                     # Núcleo de negocio y API REST (Java 17 + Maven + JDBC)
-│   ├── pom.xml                  # Dependencias (PostgreSQL JDBC, JUnit 5, servidor HTTP)
+│   ├── pom.xml                  # Dependencias (PostgreSQL JDBC, Gson, JUnit 5, servidor HTTP)
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/gallinero/
 │       │   │   ├── App.java         # Arranque del servidor HTTP
 │       │   │   ├── config/          # Conexión JDBC y lectura de configuración
 │       │   │   ├── controller/      # Endpoints REST en formato JSON
-│       │   │   ├── service/         # Reglas de negocio (postura, balances)
+│       │   │   ├── service/         # Reglas de negocio (postura, balance y estado financiero)
 │       │   │   ├── repository/      # Patrón DAO (PreparedStatement y transacciones)
 │       │   │   ├── model/           # Entidades del dominio (Lote, Produccion, Venta, etc.)
 │       │   │   ├── dto/             # Objetos de transferencia (request/response)
@@ -83,13 +82,11 @@ trabajo-gestion-gallinero/
 │       └── templates/           # Vistas HTML con Jinja2 (base, dashboard, produccion, sanidad, alimento, ventas)
 │
 ├── docs/                        # Documentación técnica y arquitectura
-│   ├── arquitectura.md          # Diagrama de 3 capas (PWA → API Java → PostgreSQL)
+│   ├── arquitectura.png         # Diagrama de 3 capas (PWA → API Java → PostgreSQL)
 │   ├── api.md                   # Contrato de endpoints REST
-│   ├── modelo-datos.md          # Diagrama Entidad-Relación (DER) y vistas
+│   ├── modelo-datos.md          # Diagrama Entidad-Relación (DER)
 │   └── patrones.md              # Diseño UML de los patrones aplicados
 │
 └── scripts/                     # Automatización local
     ├── init_db.sh               # Inicializa la base de datos y ejecuta los scripts SQL
     └── run.sh                   # Levanta el backend en Java y el frontend en Flask
-
-
