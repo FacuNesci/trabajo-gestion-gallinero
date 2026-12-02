@@ -26,7 +26,69 @@ El sistema está dividido en tres capas desacopladas comunicadas mediante una AP
 - **Backend Core (`Java` + `Maven`):** API HTTP liviana, persistencia con `JDBC` (`PreparedStatement` y transacciones), testing con `JUnit 5`, patrones de diseño GoF (posibles **DAO**, **Factory**, **Strategy**, **Observer**) y algoritmos de optimización.
 - **Frontend Web (`Python` + `Flask` + `HTML/CSS`):** Interfaz responsiva enfocada en usabilidad móvil para carga rápida de datos y visualización de gráficos con `Chart.js`.
 
----
 
+---
 ## 📂 Estructura del Proyecto
+
+```text
+trabajo-gestion-gallinero/
+├── .env.example                 # Plantilla de variables de entorno globales
+├── .gitignore                   # Exclusión de credenciales, compilados y entornos virtuales
+├── LICENSE                      # Licencia MIT
+├── README.md                    # Documentación general del proyecto
+│
+├── database/                    # Capa de datos (PostgreSQL)
+│   ├── schema.sql               # Tablas normalizadas y restricciones de integridad
+│   ├── views.sql                # Vistas analíticas (postura semanal, balance ingresos/gastos)
+│   ├── triggers.sql             # Actualización automática de población activa
+│   ├── seed.sql                 # Datos de prueba iniciales (lote 22/07/2026)
+│   └── migrations/              # Evoluciones versionadas del esquema
+│
+├── backend/                     # Núcleo de negocio y API REST (Java 17 + Maven + JDBC)
+│   ├── pom.xml                  # Dependencias (PostgreSQL JDBC, JUnit 5, servidor HTTP)
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/gallinero/
+│       │   │   ├── App.java         # Arranque del servidor HTTP
+│       │   │   ├── config/          # Conexión JDBC y lectura de configuración
+│       │   │   ├── controller/      # Endpoints REST en formato JSON
+│       │   │   ├── service/         # Reglas de negocio (postura, balances)
+│       │   │   ├── repository/      # Patrón DAO (PreparedStatement y transacciones)
+│       │   │   ├── model/           # Entidades del dominio (Lote, Produccion, Venta, etc.)
+│       │   │   ├── dto/             # Objetos de transferencia (request/response)
+│       │   │   ├── factory/         # Patrón Factory para conexiones y objetos
+│       │   │   ├── strategy/        # Patrón Strategy (cálculo de precios y curva de postura)
+│       │   │   └── observer/        # Patrón Observer (alertas de caídas y vacunaciones)
+│       │   └── resources/
+│       │       └── db.properties.example
+│       └── test/
+│           └── java/com/gallinero/  # Pruebas unitarias con JUnit 5
+│
+├── frontend/                    # Interfaz web PWA instalable en Android e iOS (Python + Flask)
+│   ├── requirements.txt         # Dependencias (Flask, requests, python-dotenv)
+│   ├── run.py                   # Punto de entrada de la aplicación web
+│   ├── .env.example             # Variables de entorno del frontend
+│   └── app/
+│       ├── __init__.py          # Application factory (create_app)
+│       ├── routes/              # Blueprints por módulo (dashboard, produccion, sanidad, alimento, ventas)
+│       ├── services/
+│       │   └── api_client.py    # Cliente HTTP hacia la API en Java
+│       ├── static/
+│       │   ├── css/styles.css   # Estilos responsivos mobile-first
+│       │   ├── js/app.js        # Registro del Service Worker y navegación
+│       │   ├── js/charts.js     # Gráficos de evolución con Chart.js
+│       │   ├── icons/           # Íconos PWA (192x192, 512x512, apple-touch-icon)
+│       │   ├── manifest.json    # Configuración de instalación PWA
+│       │   └── service-worker.js # Caché básica de recursos estáticos
+│       └── templates/           # Vistas HTML con Jinja2 (base, dashboard, produccion, sanidad, alimento, ventas)
+│
+├── docs/                        # Documentación técnica y arquitectura
+│   ├── arquitectura.md          # Diagrama de 3 capas (PWA → API Java → PostgreSQL)
+│   ├── api.md                   # Contrato de endpoints REST
+│   ├── modelo-datos.md          # Diagrama Entidad-Relación (DER) y vistas
+│   └── patrones.md              # Diseño UML de los patrones aplicados
+│
+└── scripts/                     # Automatización local
+    ├── init_db.sh               # Inicializa la base de datos y ejecuta los scripts SQL
+    └── run.sh                   # Levanta el backend en Java y el frontend en Flask
 
