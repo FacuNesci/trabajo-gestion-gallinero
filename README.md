@@ -92,3 +92,8 @@ trabajo-gestion-gallinero/
     ├── init_db.sh               # Inicializa la base de datos y ejecuta los scripts SQL
     └── run.sh                   # Levanta el backend en Java y el frontend en Flask
 
+
+## 🏗️ Arquitectura
+
+![Arquitectura del Sistema](docs/arquitectura.png)
+
