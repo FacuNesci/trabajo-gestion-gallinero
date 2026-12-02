@@ -70,21 +70,28 @@ CREATE TABLE IF NOT EXISTS gallinero.compra_alimento (
     proveedor VARCHAR(50)
 );
 
-CREATE TABLE IF NOT EXISTS gallinero.venta (
-    id_venta INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fecha_venta DATE NOT NULL,
-    cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples > 0),
-    tipo_maple_venta gallinero.tipo_maple NOT NULL,
-    precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
-    cliente VARCHAR(50)
-);
-
 CREATE TABLE IF NOT EXISTS gallinero.gasto_general (
     id_gasto INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fecha_gasto DATE NOT NULL,
     descripcion_gasto VARCHAR(100) NOT NULL,
     monto NUMERIC(10, 2) NOT NULL CHECK (monto > 0)
 );
+
+CREATE TABLE IF NOT EXISTS gallinero.pedido (
+    id_pedido INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fecha_pedido DATE NOT NULL,
+    fecha_entrega DATE,
+    cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples > 0),
+    tipo_maple_pedido gallinero.tipo_maple NOT NULL,
+    precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
+    cliente VARCHAR(50),
+    vendido BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS idx_pedido_fecha
+    ON gallinero.pedido (fecha_pedido);
+CREATE INDEX IF NOT EXISTS idx_pedido_vendido
+    ON gallinero.pedido (vendido);
 
 CREATE INDEX IF NOT EXISTS idx_produccion_lote
     ON gallinero.produccion (nro_lote);
@@ -101,9 +108,6 @@ CREATE INDEX IF NOT EXISTS idx_vacunacion_fecha
 
 CREATE INDEX IF NOT EXISTS idx_compra_alimento_fecha
     ON gallinero.compra_alimento (fecha_compra);
-
-CREATE INDEX IF NOT EXISTS idx_venta_fecha
-    ON gallinero.venta (fecha_venta);
 
 CREATE INDEX IF NOT EXISTS idx_gasto_general_fecha
     ON gallinero.gasto_general (fecha_gasto);
