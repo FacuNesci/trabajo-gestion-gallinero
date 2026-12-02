@@ -93,7 +93,3 @@ trabajo-gestion-gallinero/
     └── run.sh                   # Levanta el backend en Java y el frontend en Flask
 
 
-## 🏗️ Arquitectura
-
-![Arquitectura del Sistema](docs/arquitectura.png)
-
