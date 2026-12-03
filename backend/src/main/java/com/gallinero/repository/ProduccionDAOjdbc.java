@@ -16,6 +16,16 @@ import java.util.Optional;
 
 /**
  * Implementación JDBC de {@link ProduccionDAO} sobre PostgreSQL.
+ * <p>
+ * Obtiene las conexiones mediante {@link DatabaseConfig} y administra
+ * transacciones explícitas en la inserción. La columna {@code cantidad_maples}
+ * puede enviarse en cero para que el trigger {@code trg_produccion_validar}
+ * la calcule a partir de los huevos recolectados. Las consultas de lectura
+ * utilizan try-with-resources para liberar los recursos JDBC.
+ * </p>
+ *
+ * @see ProduccionDAO
+ * @see DatabaseConfig
  */
 public class ProduccionDAOjdbc implements ProduccionDAO {
 
@@ -23,6 +33,13 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
             + "cantidad_jumbo, cantidad_extra, cantidad_grande, cantidad_mediano, "
             + "cantidad_medianito, cantidad_prepostura";
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * La inserción se ejecuta dentro de una transacción que se confirma solo si
+     * la sentencia finaliza correctamente.
+     * </p>
+     */
     @Override
     public void insertarProduccion(Produccion produccion) throws SQLException {
         String insert = "INSERT INTO produccion (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -49,6 +66,13 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Devuelve {@link Optional#empty()} cuando no existe una producción cargada
+     * para la fecha indicada.
+     * </p>
+     */
     @Override
     public Optional<Produccion> buscarPorFecha(LocalDate fecha) throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM produccion WHERE fecha_produccion = ?";
@@ -66,6 +90,13 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         return Optional.empty();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * El orden descendente por {@code fecha_produccion} deja primero las jornadas
+     * más recientes.
+     * </p>
+     */
     @Override
     public List<Produccion> listarTodas() throws SQLException {
         List<Produccion> lista = new ArrayList<>();
@@ -82,6 +113,13 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         return lista;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * El rango es inclusivo en ambos extremos y se ordena de forma ascendente por
+     * fecha.
+     * </p>
+     */
     @Override
     public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
         List<Produccion> lista = new ArrayList<>();
@@ -102,6 +140,12 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         return lista;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Ante empates en {@code cantidad_huevos} prioriza la fecha más reciente.
+     * </p>
+     */
     @Override
     public Optional<Produccion> obtenerMayorProduccion() throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM produccion "
@@ -118,6 +162,12 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         return Optional.empty();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Ante empates en {@code cantidad_huevos} prioriza la fecha más reciente.
+     * </p>
+     */
     @Override
     public Optional<Produccion> obtenerMenorProduccion() throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM produccion "
@@ -134,6 +184,13 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         return Optional.empty();
     }
 
+    /**
+     * Convierte la fila actual del {@link ResultSet} en una entidad {@link Produccion}.
+     *
+     * @param rs Resultado posicionado en la fila a mapear.
+     * @return Instancia de {@link Produccion} con los valores de la fila.
+     * @throws SQLException Si ocurre un error al leer alguna columna.
+     */
     private Produccion mapearProduccion(ResultSet rs) throws SQLException {
         Date sqlDate = rs.getDate("fecha_produccion");
         LocalDate fechaProduccion = (sqlDate != null) ? sqlDate.toLocalDate() : null;
