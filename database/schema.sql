@@ -24,8 +24,7 @@ CREATE TABLE IF NOT EXISTS gallinero.lote (
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.produccion (
-    fecha_produccion DATE NOT NULL,
-    nro_lote INT NOT NULL,
+    fecha_produccion DATE PRIMARY KEY,
     cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples >= 0),
     cantidad_huevos INT NOT NULL CHECK (cantidad_huevos >= 0),
     cantidad_jumbo INT NOT NULL DEFAULT 0 CHECK (cantidad_jumbo >= 0),
@@ -33,10 +32,7 @@ CREATE TABLE IF NOT EXISTS gallinero.produccion (
     cantidad_grande INT NOT NULL DEFAULT 0 CHECK (cantidad_grande >= 0),
     cantidad_mediano INT NOT NULL DEFAULT 0 CHECK (cantidad_mediano >= 0),
     cantidad_medianito INT NOT NULL DEFAULT 0 CHECK (cantidad_medianito >= 0),
-    cantidad_prepostura INT NOT NULL DEFAULT 0 CHECK (cantidad_prepostura >= 0),
-    PRIMARY KEY (fecha_produccion, nro_lote),
-    CONSTRAINT fk_produccion_lote FOREIGN KEY (nro_lote)
-        REFERENCES gallinero.lote(nro_lote) ON DELETE CASCADE ON UPDATE CASCADE
+    cantidad_prepostura INT NOT NULL DEFAULT 0 CHECK (cantidad_prepostura >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.baja_gallina (
@@ -92,9 +88,6 @@ CREATE INDEX IF NOT EXISTS idx_pedido_fecha
     ON gallinero.pedido (fecha_pedido);
 CREATE INDEX IF NOT EXISTS idx_pedido_vendido
     ON gallinero.pedido (vendido);
-
-CREATE INDEX IF NOT EXISTS idx_produccion_lote
-    ON gallinero.produccion (nro_lote);
 
 CREATE INDEX IF NOT EXISTS idx_baja_gallina_lote
     ON gallinero.baja_gallina (nro_lote);

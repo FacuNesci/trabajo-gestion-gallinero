@@ -4,10 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Representa el registro diario de recolección y clasificación de huevos de un lote.
+ * Representa el registro diario de recolección y clasificación de huevos.
  * <p>
  * Mapea la entidad {@code gallinero.produccion} de la base de datos (clave primaria
- * compuesta por {@code fechaProduccion} y {@code nroLote}). Los totales clasificados
+ * {@code fechaProduccion}). Los totales clasificados
  * por tamaño no pueden superar {@code cantidadHuevos}, y {@code cantidadMaples}
  * equivale a los huevos recolectados divididos por 30.
  * </p>
@@ -15,7 +15,6 @@ import java.time.LocalDate;
 public class Produccion {
 
     private LocalDate fechaProduccion;
-    private int nroLote;
     private BigDecimal cantidadMaples;
     private int cantidadHuevos;
     private int cantidadJumbo;
@@ -34,8 +33,7 @@ public class Produccion {
     /**
      * Construye un registro de producción diaria con todos sus atributos.
      *
-     * @param fechaProduccion    Fecha de recolección (no anterior al nacimiento del lote).
-     * @param nroLote            Número del lote al que pertenece la producción.
+     * @param fechaProduccion    Fecha de recolección.
      * @param cantidadMaples     Cantidad equivalente en maples de 30 huevos ({@code BigDecimal.ZERO} para cálculo automático por trigger).
      * @param cantidadHuevos     Total de huevos recolectados en la jornada.
      * @param cantidadJumbo      Huevos clasificados como jumbo.
@@ -45,11 +43,10 @@ public class Produccion {
      * @param cantidadMedianito  Huevos clasificados como medianito.
      * @param cantidadPrepostura Huevos clasificados como prepostura.
      */
-    public Produccion(LocalDate fechaProduccion, int nroLote, BigDecimal cantidadMaples, int cantidadHuevos,
+    public Produccion(LocalDate fechaProduccion, BigDecimal cantidadMaples, int cantidadHuevos,
                       int cantidadJumbo, int cantidadExtra, int cantidadGrande, int cantidadMediano,
                       int cantidadMedianito, int cantidadPrepostura){
         this.fechaProduccion = fechaProduccion;
-        this.nroLote = nroLote;
         this.cantidadMaples = cantidadMaples;
         this.cantidadHuevos = cantidadHuevos;
         this.cantidadJumbo = cantidadJumbo;
@@ -66,14 +63,6 @@ public class Produccion {
 
     public void setFechaProduccion(LocalDate fechaProduccion){
         this.fechaProduccion = fechaProduccion;
-    }
-
-    public int getNroLote(){
-        return nroLote;
-    }
-
-    public void setNroLote(int nroLote){
-        this.nroLote = nroLote;
     }
 
     public BigDecimal getCantidadMaples(){
@@ -144,7 +133,6 @@ public class Produccion {
     public String toString() {
         return "Produccion{" +
                 "fechaProduccion=" + fechaProduccion +
-                ", nroLote=" + nroLote +
                 ", cantidadMaples=" + cantidadMaples +
                 ", cantidadHuevos=" + cantidadHuevos +
                 ", cantidadJumbo=" + cantidadJumbo +
