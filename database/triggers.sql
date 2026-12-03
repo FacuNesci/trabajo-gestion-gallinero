@@ -82,8 +82,19 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_suma_clasificados INT;
+    v_fecha_nacimiento DATE;
     v_maples_esperados NUMERIC(10, 2);
 BEGIN
+    SELECT fecha_nacimiento
+      INTO v_fecha_nacimiento
+      FROM gallinero.lote
+     WHERE nro_lote = NEW.nro_lote;
+
+    IF NEW.fecha_produccion < v_fecha_nacimiento THEN
+        RAISE EXCEPTION 'La fecha de producción (%) no puede ser anterior al nacimiento del lote (%)',
+            NEW.fecha_produccion, v_fecha_nacimiento;
+    END IF;
+
     v_suma_clasificados := NEW.cantidad_jumbo
                          + NEW.cantidad_extra
                          + NEW.cantidad_grande

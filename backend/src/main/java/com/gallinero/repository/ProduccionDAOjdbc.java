@@ -18,10 +18,12 @@ import java.util.Optional;
  * Implementación JDBC de {@link ProduccionDAO} sobre PostgreSQL.
  * <p>
  * Obtiene las conexiones mediante {@link DatabaseConfig} y administra
- * transacciones explícitas en la inserción. La columna {@code cantidad_maples}
- * puede enviarse en cero para que el trigger {@code trg_produccion_validar}
- * la calcule a partir de los huevos recolectados. Las consultas de lectura
- * utilizan try-with-resources para liberar los recursos JDBC.
+ * transacciones explícitas en la inserción. La clave primaria de la tabla es
+ * compuesta por {@code fecha_produccion} y {@code nro_lote}. La columna
+ * {@code cantidad_maples} puede enviarse en cero para que el trigger
+ * {@code trg_produccion_validar} la calcule a partir de los huevos recolectados.
+ * Las consultas de lectura utilizan try-with-resources para liberar los recursos
+ * JDBC.
  * </p>
  *
  * @see ProduccionDAO
@@ -29,7 +31,7 @@ import java.util.Optional;
  */
 public class ProduccionDAOjdbc implements ProduccionDAO {
 
-    private static final String COLUMNAS = "fecha_produccion, cantidad_maples, cantidad_huevos, "
+    private static final String COLUMNAS = "fecha_produccion, nro_lote, cantidad_maples, cantidad_huevos, "
             + "cantidad_jumbo, cantidad_extra, cantidad_grande, cantidad_mediano, "
             + "cantidad_medianito, cantidad_prepostura";
 
@@ -42,20 +44,21 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
      */
     @Override
     public void insertarProduccion(Produccion produccion) throws SQLException {
-        String insert = "INSERT INTO produccion (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String insert = "INSERT INTO produccion (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(insert)) {
                 ps.setDate(1, Date.valueOf(produccion.getFechaProduccion()));
-                ps.setBigDecimal(2, produccion.getCantidadMaples());
-                ps.setInt(3, produccion.getCantidadHuevos());
-                ps.setInt(4, produccion.getCantidadJumbo());
-                ps.setInt(5, produccion.getCantidadExtra());
-                ps.setInt(6, produccion.getCantidadGrande());
-                ps.setInt(7, produccion.getCantidadMediano());
-                ps.setInt(8, produccion.getCantidadMedianito());
-                ps.setInt(9, produccion.getCantidadPrepostura());
+                ps.setInt(2, produccion.getNroLote());
+                ps.setBigDecimal(3, produccion.getCantidadMaples());
+                ps.setInt(4, produccion.getCantidadHuevos());
+                ps.setInt(5, produccion.getCantidadJumbo());
+                ps.setInt(6, produccion.getCantidadExtra());
+                ps.setInt(7, produccion.getCantidadGrande());
+                ps.setInt(8, produccion.getCantidadMediano());
+                ps.setInt(9, produccion.getCantidadMedianito());
+                ps.setInt(10, produccion.getCantidadPrepostura());
 
                 ps.executeUpdate();
                 connection.commit();
@@ -70,17 +73,19 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando no existe una producción cargada
-     * para la fecha indicada.
+     * para la fecha y el lote indicados.
      * </p>
      */
     @Override
-    public Optional<Produccion> buscarPorFecha(LocalDate fecha) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM produccion WHERE fecha_produccion = ?";
+    public Optional<Produccion> buscarPorFechaYLote(LocalDate fecha, int nroLote) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE fecha_produccion = ? AND nro_lote = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setDate(1, Date.valueOf(fecha));
+            ps.setInt(2, nroLote);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearProduccion(rs));
@@ -100,7 +105,8 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
     @Override
     public List<Produccion> listarTodas() throws SQLException {
         List<Produccion> lista = new ArrayList<>();
-        String query = "SELECT " + COLUMNAS + " FROM produccion ORDER BY fecha_produccion DESC";
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "ORDER BY fecha_produccion DESC, nro_lote ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query);
@@ -124,7 +130,8 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
     public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
         List<Produccion> lista = new ArrayList<>();
         String query = "SELECT " + COLUMNAS + " FROM produccion "
-                + "WHERE fecha_produccion BETWEEN ? AND ? ORDER BY fecha_produccion ASC";
+                + "WHERE fecha_produccion BETWEEN ? AND ? "
+                + "ORDER BY fecha_produccion ASC, nro_lote ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
@@ -143,20 +150,78 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
     /**
      * {@inheritDoc}
      * <p>
+     * Las jornadas más recientes del lote aparecen primero.
+     * </p>
+     */
+    @Override
+    public List<Produccion> listarPorLote(int nroLote) throws SQLException {
+        List<Produccion> lista = new ArrayList<>();
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE nro_lote = ? ORDER BY fecha_produccion DESC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setInt(1, nroLote);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearProduccion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * El rango es inclusivo en ambos extremos y se ordena de forma ascendente por
+     * fecha.
+     * </p>
+     */
+    @Override
+    public List<Produccion> listarPorLoteYRangoFechas(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta)
+            throws SQLException {
+        List<Produccion> lista = new ArrayList<>();
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE nro_lote = ? AND fecha_produccion BETWEEN ? AND ? "
+                + "ORDER BY fecha_produccion ASC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setInt(1, nroLote);
+            ps.setDate(2, Date.valueOf(fechaDesde));
+            ps.setDate(3, Date.valueOf(fechaHasta));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearProduccion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
      * Ante empates en {@code cantidad_huevos} prioriza la fecha más reciente.
      * </p>
      */
     @Override
-    public Optional<Produccion> obtenerMayorProduccion() throws SQLException {
+    public Optional<Produccion> obtenerMayorProduccion(int nroLote) throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE nro_lote = ? "
                 + "ORDER BY cantidad_huevos DESC, fecha_produccion DESC LIMIT 1";
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            if (rs.next()) {
-                return Optional.of(mapearProduccion(rs));
+            ps.setInt(1, nroLote);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapearProduccion(rs));
+                }
             }
         }
         return Optional.empty();
@@ -169,16 +234,19 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
      * </p>
      */
     @Override
-    public Optional<Produccion> obtenerMenorProduccion() throws SQLException {
+    public Optional<Produccion> obtenerMenorProduccion(int nroLote) throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE nro_lote = ? "
                 + "ORDER BY cantidad_huevos ASC, fecha_produccion DESC LIMIT 1";
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            if (rs.next()) {
-                return Optional.of(mapearProduccion(rs));
+            ps.setInt(1, nroLote);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapearProduccion(rs));
+                }
             }
         }
         return Optional.empty();
@@ -194,6 +262,7 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
     private Produccion mapearProduccion(ResultSet rs) throws SQLException {
         Date sqlDate = rs.getDate("fecha_produccion");
         LocalDate fechaProduccion = (sqlDate != null) ? sqlDate.toLocalDate() : null;
+        int nroLote = rs.getInt("nro_lote");
         BigDecimal cantidadMaples = rs.getBigDecimal("cantidad_maples");
         int cantidadHuevos = rs.getInt("cantidad_huevos");
         int cantidadJumbo = rs.getInt("cantidad_jumbo");
@@ -205,6 +274,7 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
 
         return new Produccion(
                 fechaProduccion,
+                nroLote,
                 cantidadMaples,
                 cantidadHuevos,
                 cantidadJumbo,
