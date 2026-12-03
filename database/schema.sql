@@ -28,12 +28,12 @@ CREATE TABLE IF NOT EXISTS gallinero.produccion (
     nro_lote INT NOT NULL,
     cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples >= 0),
     cantidad_huevos INT NOT NULL CHECK (cantidad_huevos >= 0),
-    cantidad_jumbo INT NOT NULL DEFAULT 0 CHECK (cantidad_jumbo >= 0),
-    cantidad_extra INT NOT NULL DEFAULT 0 CHECK (cantidad_extra >= 0),
-    cantidad_grande INT NOT NULL DEFAULT 0 CHECK (cantidad_grande >= 0),
-    cantidad_mediano INT NOT NULL DEFAULT 0 CHECK (cantidad_mediano >= 0),
-    cantidad_medianito INT NOT NULL DEFAULT 0 CHECK (cantidad_medianito >= 0),
-    cantidad_prepostura INT NOT NULL DEFAULT 0 CHECK (cantidad_prepostura >= 0),
+    maples_jumbo NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_jumbo >= 0),
+    maples_extra NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_extra >= 0),
+    maples_grande NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_grande >= 0),
+    maples_mediano NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_mediano >= 0),
+    maples_medianito NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_medianito >= 0),
+    maples_prepostura NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_prepostura >= 0),
     PRIMARY KEY (fecha_produccion, nro_lote),
     CONSTRAINT fk_produccion_lote FOREIGN KEY (nro_lote)
         REFERENCES gallinero.lote(nro_lote) ON DELETE CASCADE ON UPDATE CASCADE

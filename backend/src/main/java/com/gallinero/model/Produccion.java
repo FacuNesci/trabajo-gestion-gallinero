@@ -4,12 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Representa el registro diario de recolección y clasificación de huevos de un lote.
+ * Representa el registro diario de recolección y clasificación de maples de un lote.
  * <p>
  * Mapea la entidad {@code gallinero.produccion} de la base de datos (clave primaria
  * compuesta por {@code fechaProduccion} y {@code nroLote}). Los totales clasificados
- * por tamaño no pueden superar {@code cantidadHuevos}, y {@code cantidadMaples}
- * equivale a los huevos recolectados divididos por 30.
+ * por tamaño se expresan en maples y su suma no puede superar {@code cantidadMaples},
+ * que equivale a los huevos recolectados divididos por 30.
  * </p>
  */
 public class Produccion {
@@ -18,12 +18,12 @@ public class Produccion {
     private int nroLote;
     private BigDecimal cantidadMaples;
     private int cantidadHuevos;
-    private int cantidadJumbo;
-    private int cantidadExtra;
-    private int cantidadGrande;
-    private int cantidadMediano;
-    private int cantidadMedianito;
-    private int cantidadPrepostura;
+    private BigDecimal maplesJumbo;
+    private BigDecimal maplesExtra;
+    private BigDecimal maplesGrande;
+    private BigDecimal maplesMediano;
+    private BigDecimal maplesMedianito;
+    private BigDecimal maplesPrepostura;
 
     /**
      * Constructor por defecto requerido para la deserialización JSON (Gson).
@@ -38,26 +38,26 @@ public class Produccion {
      * @param nroLote            Número del lote al que pertenece la producción.
      * @param cantidadMaples     Cantidad equivalente en maples de 30 huevos ({@code BigDecimal.ZERO} para cálculo automático por trigger).
      * @param cantidadHuevos     Total de huevos recolectados en la jornada.
-     * @param cantidadJumbo      Huevos clasificados como jumbo.
-     * @param cantidadExtra      Huevos clasificados como extra.
-     * @param cantidadGrande     Huevos clasificados como grande.
-     * @param cantidadMediano    Huevos clasificados como mediano.
-     * @param cantidadMedianito  Huevos clasificados como medianito.
-     * @param cantidadPrepostura Huevos clasificados como prepostura.
+     * @param maplesJumbo        Maples clasificados como jumbo.
+     * @param maplesExtra        Maples clasificados como extra.
+     * @param maplesGrande       Maples clasificados como grande.
+     * @param maplesMediano      Maples clasificados como mediano.
+     * @param maplesMedianito    Maples clasificados como medianito.
+     * @param maplesPrepostura   Maples clasificados como prepostura.
      */
     public Produccion(LocalDate fechaProduccion, int nroLote, BigDecimal cantidadMaples, int cantidadHuevos,
-                      int cantidadJumbo, int cantidadExtra, int cantidadGrande, int cantidadMediano,
-                      int cantidadMedianito, int cantidadPrepostura){
+                      BigDecimal maplesJumbo, BigDecimal maplesExtra, BigDecimal maplesGrande,
+                      BigDecimal maplesMediano, BigDecimal maplesMedianito, BigDecimal maplesPrepostura){
         this.fechaProduccion = fechaProduccion;
         this.nroLote = nroLote;
         this.cantidadMaples = cantidadMaples;
         this.cantidadHuevos = cantidadHuevos;
-        this.cantidadJumbo = cantidadJumbo;
-        this.cantidadExtra = cantidadExtra;
-        this.cantidadGrande = cantidadGrande;
-        this.cantidadMediano = cantidadMediano;
-        this.cantidadMedianito = cantidadMedianito;
-        this.cantidadPrepostura = cantidadPrepostura;
+        this.maplesJumbo = maplesJumbo;
+        this.maplesExtra = maplesExtra;
+        this.maplesGrande = maplesGrande;
+        this.maplesMediano = maplesMediano;
+        this.maplesMedianito = maplesMedianito;
+        this.maplesPrepostura = maplesPrepostura;
     }
 
     public LocalDate getFechaProduccion(){
@@ -92,52 +92,52 @@ public class Produccion {
         this.cantidadHuevos = cantidadHuevos;
     }
 
-    public int getCantidadJumbo(){
-        return cantidadJumbo;
+    public BigDecimal getMaplesJumbo(){
+        return maplesJumbo;
     }
 
-    public void setCantidadJumbo(int cantidadJumbo){
-        this.cantidadJumbo = cantidadJumbo;
+    public void setMaplesJumbo(BigDecimal maplesJumbo){
+        this.maplesJumbo = maplesJumbo;
     }
 
-    public int getCantidadExtra(){
-        return cantidadExtra;
+    public BigDecimal getMaplesExtra(){
+        return maplesExtra;
     }
 
-    public void setCantidadExtra(int cantidadExtra){
-        this.cantidadExtra = cantidadExtra;
+    public void setMaplesExtra(BigDecimal maplesExtra){
+        this.maplesExtra = maplesExtra;
     }
 
-    public int getCantidadGrande(){
-        return cantidadGrande;
+    public BigDecimal getMaplesGrande(){
+        return maplesGrande;
     }
 
-    public void setCantidadGrande(int cantidadGrande){
-        this.cantidadGrande = cantidadGrande;
+    public void setMaplesGrande(BigDecimal maplesGrande){
+        this.maplesGrande = maplesGrande;
     }
 
-    public int getCantidadMediano(){
-        return cantidadMediano;
+    public BigDecimal getMaplesMediano(){
+        return maplesMediano;
     }
 
-    public void setCantidadMediano(int cantidadMediano){
-        this.cantidadMediano = cantidadMediano;
+    public void setMaplesMediano(BigDecimal maplesMediano){
+        this.maplesMediano = maplesMediano;
     }
 
-    public int getCantidadMedianito(){
-        return cantidadMedianito;
+    public BigDecimal getMaplesMedianito(){
+        return maplesMedianito;
     }
 
-    public void setCantidadMedianito(int cantidadMedianito){
-        this.cantidadMedianito = cantidadMedianito;
+    public void setMaplesMedianito(BigDecimal maplesMedianito){
+        this.maplesMedianito = maplesMedianito;
     }
 
-    public int getCantidadPrepostura(){
-        return cantidadPrepostura;
+    public BigDecimal getMaplesPrepostura(){
+        return maplesPrepostura;
     }
 
-    public void setCantidadPrepostura(int cantidadPrepostura){
-        this.cantidadPrepostura = cantidadPrepostura;
+    public void setMaplesPrepostura(BigDecimal maplesPrepostura){
+        this.maplesPrepostura = maplesPrepostura;
     }
 
     @Override
@@ -147,12 +147,12 @@ public class Produccion {
                 ", nroLote=" + nroLote +
                 ", cantidadMaples=" + cantidadMaples +
                 ", cantidadHuevos=" + cantidadHuevos +
-                ", cantidadJumbo=" + cantidadJumbo +
-                ", cantidadExtra=" + cantidadExtra +
-                ", cantidadGrande=" + cantidadGrande +
-                ", cantidadMediano=" + cantidadMediano +
-                ", cantidadMedianito=" + cantidadMedianito +
-                ", cantidadPrepostura=" + cantidadPrepostura +
+                ", maplesJumbo=" + maplesJumbo +
+                ", maplesExtra=" + maplesExtra +
+                ", maplesGrande=" + maplesGrande +
+                ", maplesMediano=" + maplesMediano +
+                ", maplesMedianito=" + maplesMedianito +
+                ", maplesPrepostura=" + maplesPrepostura +
                 '}';
     }
 }

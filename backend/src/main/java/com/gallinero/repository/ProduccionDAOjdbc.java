@@ -32,8 +32,8 @@ import java.util.Optional;
 public class ProduccionDAOjdbc implements ProduccionDAO {
 
     private static final String COLUMNAS = "fecha_produccion, nro_lote, cantidad_maples, cantidad_huevos, "
-            + "cantidad_jumbo, cantidad_extra, cantidad_grande, cantidad_mediano, "
-            + "cantidad_medianito, cantidad_prepostura";
+            + "maples_jumbo, maples_extra, maples_grande, maples_mediano, "
+            + "maples_medianito, maples_prepostura";
 
     /**
      * {@inheritDoc}
@@ -53,12 +53,12 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
                 ps.setInt(2, produccion.getNroLote());
                 ps.setBigDecimal(3, produccion.getCantidadMaples());
                 ps.setInt(4, produccion.getCantidadHuevos());
-                ps.setInt(5, produccion.getCantidadJumbo());
-                ps.setInt(6, produccion.getCantidadExtra());
-                ps.setInt(7, produccion.getCantidadGrande());
-                ps.setInt(8, produccion.getCantidadMediano());
-                ps.setInt(9, produccion.getCantidadMedianito());
-                ps.setInt(10, produccion.getCantidadPrepostura());
+                ps.setBigDecimal(5, produccion.getMaplesJumbo());
+                ps.setBigDecimal(6, produccion.getMaplesExtra());
+                ps.setBigDecimal(7, produccion.getMaplesGrande());
+                ps.setBigDecimal(8, produccion.getMaplesMediano());
+                ps.setBigDecimal(9, produccion.getMaplesMedianito());
+                ps.setBigDecimal(10, produccion.getMaplesPrepostura());
 
                 ps.executeUpdate();
                 connection.commit();
@@ -265,24 +265,24 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         int nroLote = rs.getInt("nro_lote");
         BigDecimal cantidadMaples = rs.getBigDecimal("cantidad_maples");
         int cantidadHuevos = rs.getInt("cantidad_huevos");
-        int cantidadJumbo = rs.getInt("cantidad_jumbo");
-        int cantidadExtra = rs.getInt("cantidad_extra");
-        int cantidadGrande = rs.getInt("cantidad_grande");
-        int cantidadMediano = rs.getInt("cantidad_mediano");
-        int cantidadMedianito = rs.getInt("cantidad_medianito");
-        int cantidadPrepostura = rs.getInt("cantidad_prepostura");
+        BigDecimal maplesJumbo = rs.getBigDecimal("maples_jumbo");
+        BigDecimal maplesExtra = rs.getBigDecimal("maples_extra");
+        BigDecimal maplesGrande = rs.getBigDecimal("maples_grande");
+        BigDecimal maplesMediano = rs.getBigDecimal("maples_mediano");
+        BigDecimal maplesMedianito = rs.getBigDecimal("maples_medianito");
+        BigDecimal maplesPrepostura = rs.getBigDecimal("maples_prepostura");
 
         return new Produccion(
                 fechaProduccion,
                 nroLote,
                 cantidadMaples,
                 cantidadHuevos,
-                cantidadJumbo,
-                cantidadExtra,
-                cantidadGrande,
-                cantidadMediano,
-                cantidadMedianito,
-                cantidadPrepostura
+                maplesJumbo,
+                maplesExtra,
+                maplesGrande,
+                maplesMediano,
+                maplesMedianito,
+                maplesPrepostura
         );
     }
 }
