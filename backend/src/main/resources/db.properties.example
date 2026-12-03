@@ -1,0 +1,6 @@
+db.host=localhost
+db.port=5432
+db.name=gallinero
+db.user=postgres
+db.password=change-me
+db.schema=gallinero

@@ -25,6 +25,7 @@ env/
 .env
 .env.*
 !.env.example
+backend/src/main/resources/db.properties
 
 # Logs
 *.log
