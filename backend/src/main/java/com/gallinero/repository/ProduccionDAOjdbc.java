@@ -1,0 +1,161 @@
+package com.gallinero.repository;
+
+import com.gallinero.config.DatabaseConfig;
+import com.gallinero.model.Produccion;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Implementación JDBC de {@link ProduccionDAO} sobre PostgreSQL.
+ */
+public class ProduccionDAOjdbc implements ProduccionDAO {
+
+    private static final String COLUMNAS = "fecha_produccion, cantidad_maples, cantidad_huevos, "
+            + "cantidad_jumbo, cantidad_extra, cantidad_grande, cantidad_mediano, "
+            + "cantidad_medianito, cantidad_prepostura";
+
+    @Override
+    public void insertarProduccion(Produccion produccion) throws SQLException {
+        String insert = "INSERT INTO produccion (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(insert)) {
+                ps.setDate(1, Date.valueOf(produccion.getFechaProduccion()));
+                ps.setBigDecimal(2, produccion.getCantidadMaples());
+                ps.setInt(3, produccion.getCantidadHuevos());
+                ps.setInt(4, produccion.getCantidadJumbo());
+                ps.setInt(5, produccion.getCantidadExtra());
+                ps.setInt(6, produccion.getCantidadGrande());
+                ps.setInt(7, produccion.getCantidadMediano());
+                ps.setInt(8, produccion.getCantidadMedianito());
+                ps.setInt(9, produccion.getCantidadPrepostura());
+
+                ps.executeUpdate();
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    @Override
+    public Optional<Produccion> buscarPorFecha(LocalDate fecha) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM produccion WHERE fecha_produccion = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setDate(1, Date.valueOf(fecha));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapearProduccion(rs));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public List<Produccion> listarTodas() throws SQLException {
+        List<Produccion> lista = new ArrayList<>();
+        String query = "SELECT " + COLUMNAS + " FROM produccion ORDER BY fecha_produccion DESC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                lista.add(mapearProduccion(rs));
+            }
+        }
+        return lista;
+    }
+
+    @Override
+    public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<Produccion> lista = new ArrayList<>();
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "WHERE fecha_produccion BETWEEN ? AND ? ORDER BY fecha_produccion ASC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setDate(1, Date.valueOf(fechaDesde));
+            ps.setDate(2, Date.valueOf(fechaHasta));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearProduccion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    @Override
+    public Optional<Produccion> obtenerMayorProduccion() throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "ORDER BY cantidad_huevos DESC, fecha_produccion DESC LIMIT 1";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return Optional.of(mapearProduccion(rs));
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<Produccion> obtenerMenorProduccion() throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM produccion "
+                + "ORDER BY cantidad_huevos ASC, fecha_produccion DESC LIMIT 1";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return Optional.of(mapearProduccion(rs));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Produccion mapearProduccion(ResultSet rs) throws SQLException {
+        Date sqlDate = rs.getDate("fecha_produccion");
+        LocalDate fechaProduccion = (sqlDate != null) ? sqlDate.toLocalDate() : null;
+        BigDecimal cantidadMaples = rs.getBigDecimal("cantidad_maples");
+        int cantidadHuevos = rs.getInt("cantidad_huevos");
+        int cantidadJumbo = rs.getInt("cantidad_jumbo");
+        int cantidadExtra = rs.getInt("cantidad_extra");
+        int cantidadGrande = rs.getInt("cantidad_grande");
+        int cantidadMediano = rs.getInt("cantidad_mediano");
+        int cantidadMedianito = rs.getInt("cantidad_medianito");
+        int cantidadPrepostura = rs.getInt("cantidad_prepostura");
+
+        return new Produccion(
+                fechaProduccion,
+                cantidadMaples,
+                cantidadHuevos,
+                cantidadJumbo,
+                cantidadExtra,
+                cantidadGrande,
+                cantidadMediano,
+                cantidadMedianito,
+                cantidadPrepostura
+        );
+    }
+}
