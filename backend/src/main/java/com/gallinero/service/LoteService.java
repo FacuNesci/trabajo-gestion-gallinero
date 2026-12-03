@@ -1,0 +1,119 @@
+package com.gallinero.service;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.gallinero.model.Lote;
+import com.gallinero.repository.LoteDAO;
+
+
+/**
+ * Servicio de lógica de negocio para la gestión de {@link Lote}.
+ * <p>
+ * Encapsula las reglas de validación previa a la persistencia (unicidad del
+ * número de lote, coherencia de fechas y poblaciones) y el cálculo de edad en
+ * semanas para evaluar curvas de postura.
+ * </p>
+ */
+public class LoteService {
+    
+    private final LoteDAO loteDAO;
+
+
+    /**
+     * Construye el servicio inyectando su dependencia de acceso a datos.
+     *
+     * @param loteDAO Implementación de {@link LoteDAO} (JDBC o stub de prueba).
+     */
+    public LoteService(LoteDAO loteDAO){
+        this.loteDAO = Objects.requireNonNull(loteDAO, "loteDAO no puede ser nulo");    
+    }
+
+
+    /**
+     * Valida y registra un nuevo lote de gallinas en el sistema.
+     *
+     * @param lote Entidad {@link Lote} a registrar.
+     * @throws IllegalArgumentException Si los datos del lote son inválidos o el número de lote ya existe.
+     * @throws SQLException             Si ocurre un error de persistencia.
+     */
+    public void registrarLote(Lote lote) throws SQLException{
+        if(lote == null) throw new IllegalArgumentException("El lote no puede ser nulo");
+        
+        if(lote.getNroLote() <= 0) throw new IllegalArgumentException("El nro_lote debe ser mayor a 0");
+        
+        if(lote.getFechaNacimiento() == null) throw new IllegalArgumentException("La fecha del lote es obligatoria");
+        
+        if (lote.getFechaNacimiento().isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha de nacimiento no puede ser futura");
+        
+        if(lote.getCantidadGallinasInicial() <= 0) throw new IllegalArgumentException("La cantidad de gallinas iniciales debe ser mayor a 0");
+
+        if(lote.getCantGallinasActual() < 0 || lote.getCantGallinasActual() > lote.getCantidadGallinasInicial()) throw new IllegalArgumentException(
+                                                                                                        "La cantidad actual de gallinas debe estar entre 0 y la cantidad inicial ("
+                                                                                                        + lote.getCantidadGallinasInicial() + ").");
+
+        if(loteDAO.buscarPorNumero(lote.getNroLote()).isPresent()) throw new IllegalArgumentException("Ya existe un lote registrado con el número " + lote.getNroLote() + ".");
+
+        loteDAO.insertarLote(lote);
+    }
+
+
+    /**
+     * Busca un lote por su número identificador.
+     *
+     * @param nroLote Número del lote.
+     * @return Un {@link Optional} con el lote encontrado, o vacío si no existe.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    public Optional<Lote> buscarPorNumero(int nroLote) throws SQLException {
+        return loteDAO.buscarPorNumero(nroLote);
+    }
+
+
+    /**
+     * Calcula las semanas de vida cumplidas por un lote hasta una fecha dada.
+     *
+     * @param nroLote         Número del lote a consultar.
+     * @param fechaReferencia Fecha hasta la cual se calcula la edad.
+     * @return Cantidad entera de semanas transcurridas desde el nacimiento.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public long calcularSemanasDeVida(int nroLote, LocalDate fechaReferencia) throws SQLException {
+        if (fechaReferencia == null) {
+            throw new IllegalArgumentException("La fecha de referencia no puede ser nula.");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe el lote número " + nroLote + ".");
+        }
+
+        Lote lote = loteOpcional.get();
+
+        if (fechaReferencia.isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException(
+                            "La fecha de referencia (" + fechaReferencia + ") es anterior al nacimiento del lote ("
+                            + lote.getFechaNacimiento() + ").");
+        }
+
+        return ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaReferencia);
+    }
+
+
+    /**
+    * Lista todos los lotes registrados ordenados por número.
+    *
+    * @return Lista de lotes existentes.
+    * @throws SQLException Si ocurre un error al consultar la base de datos.
+    */
+    public List<Lote> listarLotes() throws SQLException {
+        return loteDAO.listarLotes();
+    }
+
+}
