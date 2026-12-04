@@ -1,0 +1,494 @@
+package com.gallinero.service;
+
+import com.gallinero.model.EvaluacionPostura;
+import com.gallinero.model.Lote;
+import com.gallinero.model.Produccion;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class ProduccionServiceTest {
+
+    private LoteDAOStub loteDAOStub;
+    private ProduccionDAOStub produccionDAOStub;
+    private ProduccionService produccionService;
+
+    @BeforeEach
+    public void setUp() {
+        loteDAOStub = new LoteDAOStub();
+        produccionDAOStub = new ProduccionDAOStub();
+        produccionService = new ProduccionService(loteDAOStub, produccionDAOStub);
+
+        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+    }
+
+    @Test
+    public void registrarProduccionValidaGuardaRegistro() throws SQLException {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "3.00");
+
+        produccionService.registrarProduccion(produccion);
+
+        Optional<Produccion> guardada = produccionDAOStub.buscarPorFechaYLote(LocalDate.of(2026, 1, 10), 1);
+        assertTrue(guardada.isPresent());
+        assertEquals(90, guardada.get().getCantidadHuevos());
+        assertEquals(1, guardada.get().getNroLote());
+    }
+
+    @Test
+    public void registrarProduccionNulaLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(null);
+            }
+        });
+        assertEquals("La produccion no puede ser nula", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConNroLoteInvalidoLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 0, 90, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("El numero de lote debe ser mayor a 0", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConLoteInexistenteLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 99, 90, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("El numero de lote debe existir", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConFechaNulaLanzaExcepcion() {
+        Produccion produccion = crearProduccion(null, 1, 90, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("La fecha de produccion es obligatoria", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConFechaAnteriorAlNacimientoLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.of(2024, 12, 31), 1, 90, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("La fecha no puede ser anterior al nacimiento del lote", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConFechaFuturaLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.now().plusDays(1), 1, 90, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("La fecha no puede ser futura", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConHuevosNegativosLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, -1, "0.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("La cantidad de huevos debe ser positiva", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConMaplePorTamanoNuloLanzaExcepcion() {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                new BigDecimal("3.00"),
+                90,
+                new BigDecimal("1.00"),
+                null,
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("0.00"),
+                new BigDecimal("0.00")
+        );
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("Las cantidades de maples por tamaño no pueden ser nulas ni negativas", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConMaplePorTamanoNegativoLanzaExcepcion() {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                new BigDecimal("3.00"),
+                90,
+                new BigDecimal("1.00"),
+                new BigDecimal("-1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("0.00"),
+                new BigDecimal("0.00")
+        );
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("Las cantidades de maples por tamaño no pueden ser nulas ni negativas", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConSumaDeMaplesMayorAlTotalLanzaExcepcion() {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                new BigDecimal("3.00"),
+                90,
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("0.00"),
+                new BigDecimal("0.00")
+        );
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(produccion);
+            }
+        });
+        assertEquals("La suma de maples por tamaño supera la cantidad total de maples", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionDuplicadaParaMismaFechaYLoteLanzaExcepcion() throws SQLException {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "3.00");
+        produccionService.registrarProduccion(produccion);
+
+        Produccion duplicada = crearProduccion(LocalDate.of(2026, 1, 10), 1, 80, "3.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(duplicada);
+            }
+        });
+        assertEquals("Ya existe una producción registrada para ese lote en la fecha indicada", excepcion.getMessage());
+    }
+
+    @Test
+    public void calcularPorcentajePosturaDiariaCalculaConDecimales() throws SQLException {
+        Lote lote = new Lote(2, LocalDate.of(2025, 1, 1), 100, 80);
+        loteDAOStub.agregarLote(lote);
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 10), 2, 75, "2.50"));
+
+        double porcentaje = produccionService.calcularPorcentajePosturaDiaria(2, LocalDate.of(2026, 1, 10));
+
+        assertEquals(93.75, porcentaje, 0.0001);
+    }
+
+    @Test
+    public void calcularPorcentajePosturaDiariaSinCargaDevuelveCero() throws SQLException {
+        double porcentaje = produccionService.calcularPorcentajePosturaDiaria(1, LocalDate.of(2026, 1, 10));
+
+        assertEquals(0.0, porcentaje, 0.0001);
+    }
+
+    @Test
+    public void calcularPorcentajePosturaDiariaLoteInexistenteLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.calcularPorcentajePosturaDiaria(99, LocalDate.of(2026, 1, 10));
+            }
+        });
+        assertEquals("El número de lote debe existir.", excepcion.getMessage());
+    }
+
+    @Test
+    public void calcularPorcentajePosturaDiariaLoteSinGallinasLanzaExcepcion() {
+        Lote loteSinGallinas = new Lote(3, LocalDate.of(2025, 1, 1), 100, 0);
+        loteDAOStub.agregarLote(loteSinGallinas);
+
+        IllegalStateException excepcion = assertThrows(IllegalStateException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.calcularPorcentajePosturaDiaria(3, LocalDate.of(2026, 1, 10));
+            }
+        });
+        assertEquals("El lote no tiene gallinas activas.", excepcion.getMessage());
+    }
+
+    @Test
+    public void calcularPorcentajePosturaSemanalCalculaVentanaDeSieteDias() throws SQLException {
+        Lote lote = new Lote(4, LocalDate.of(2025, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 10), 4, 80, "2.67"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 9), 4, 90, "3.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 8), 4, 100, "3.33"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 4), 4, 10, "0.33"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 3), 4, 999, "33.30"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 11), 4, 999, "33.30"));
+
+        double porcentaje = produccionService.calcularPorcentajePosturaSemanal(4, LocalDate.of(2026, 1, 10));
+
+        assertEquals(70.0, porcentaje, 0.0001);
+    }
+
+    @Test
+    public void calcularPorcentajePosturaSemanalSinRegistrosDevuelveCero() throws SQLException {
+        double porcentaje = produccionService.calcularPorcentajePosturaSemanal(1, LocalDate.of(2026, 1, 10));
+
+        assertEquals(0.0, porcentaje, 0.0001);
+    }
+
+    @Test
+    public void calcularPorcentajePosturaSemanalLoteInexistenteLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.calcularPorcentajePosturaSemanal(99, LocalDate.of(2026, 1, 10));
+            }
+        });
+        assertEquals("El número de lote debe existir.", excepcion.getMessage());
+    }
+
+    @Test
+    public void calcularPorcentajePosturaSemanalLoteSinGallinasLanzaExcepcion() {
+        Lote loteSinGallinas = new Lote(5, LocalDate.of(2025, 1, 1), 100, 0);
+        loteDAOStub.agregarLote(loteSinGallinas);
+
+        IllegalStateException excepcion = assertThrows(IllegalStateException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.calcularPorcentajePosturaSemanal(5, LocalDate.of(2026, 1, 10));
+            }
+        });
+        assertEquals("El lote no tiene gallinas activas.", excepcion.getMessage());
+    }
+
+    @Test
+    public void obtenerMayorYMenorProduccionNoMezclaLotes() throws SQLException {
+        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(lote2);
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 1), 1, 50, "1.67"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 2), 1, 90, "3.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 3), 1, 70, "2.33"));
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 1), 2, 10, "0.33"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 2), 2, 200, "6.67"));
+
+        Optional<Produccion> mayorLote1 = produccionService.obtenerMayorProduccion(1);
+        Optional<Produccion> menorLote1 = produccionService.obtenerMenorProduccion(1);
+
+        assertTrue(mayorLote1.isPresent());
+        assertTrue(menorLote1.isPresent());
+        assertEquals(90, mayorLote1.get().getCantidadHuevos());
+        assertEquals(LocalDate.of(2026, 1, 2), mayorLote1.get().getFechaProduccion());
+        assertEquals(50, menorLote1.get().getCantidadHuevos());
+        assertEquals(LocalDate.of(2026, 1, 1), menorLote1.get().getFechaProduccion());
+    }
+
+    @Test
+    public void calcularTotalHuevosPeriodoNoMezclaLotesYRespetaRango() throws SQLException {
+        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(lote2);
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 1), 1, 10, "0.33"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 2), 1, 20, "0.67"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 3), 1, 30, "1.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 4), 1, 40, "1.33"));
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 2), 2, 999, "33.30"));
+
+        int total = produccionService.calcularTotalHuevosPeriodo(1, LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4));
+
+        assertEquals(90, total);
+    }
+
+    @Test
+    public void evaluarPosturaDiariaLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
+        Lote loteJoven = new Lote(10, LocalDate.of(2026, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(loteJoven);
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 4, 1), 10, 20, "0.67"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(10, LocalDate.of(2026, 4, 1));
+
+        assertEquals(12, evaluacion.getSemanasDeVida());
+        assertEquals(20.0, evaluacion.getPosturaReal(), 0.0001);
+        assertEquals(0.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(20.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaEnCurvaDevuelveOptimo() throws SQLException {
+        Lote lote = new Lote(11, LocalDate.of(2025, 7, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 11, 95, "3.17"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(11, fecha);
+
+        assertEquals(27, evaluacion.getSemanasDeVida());
+        assertEquals(95.0, evaluacion.getPosturaReal(), 0.0001);
+        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(0.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaDentroDeCincoPorcientoDevuelveOptimo() throws SQLException {
+        Lote lote = new Lote(12, LocalDate.of(2025, 7, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 12, 90, "3.00"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(12, fecha);
+
+        assertEquals(-5.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaEntreCincoYDoceDevuelveAlerta() throws SQLException {
+        Lote lote = new Lote(13, LocalDate.of(2025, 7, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 13, 85, "2.83"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(13, fecha);
+
+        assertEquals(-10.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.ALERTA, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaConCaidaMayorADoceDevuelveCritico() throws SQLException {
+        Lote lote = new Lote(14, LocalDate.of(2025, 7, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 14, 80, "2.67"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(14, fecha);
+
+        assertEquals(-15.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaSemanalCalculaContraIdealSemanal() throws SQLException {
+        Lote lote = new Lote(15, LocalDate.of(2025, 7, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+        LocalDate fechaFin = LocalDate.of(2026, 1, 6);
+
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 6), 15, 90, "3.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 5), 15, 90, "3.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 4), 15, 90, "3.00"));
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 3), 15, 90, "3.00"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaSemanal(15, fechaFin);
+
+        assertEquals(27, evaluacion.getSemanasDeVida());
+        assertEquals(90.0, evaluacion.getPosturaReal(), 0.0001);
+        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-5.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaSemanalLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
+        Lote loteJoven = new Lote(16, LocalDate.of(2026, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(loteJoven);
+        produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 4, 1), 16, 20, "0.67"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaSemanal(16, LocalDate.of(2026, 4, 1));
+
+        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion.getEstado());
+        assertEquals(0.0, evaluacion.getPosturaIdeal(), 0.0001);
+    }
+
+    @Test
+    public void evaluarPosturaDiariaLoteInexistenteLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.evaluarPosturaDiaria(999, LocalDate.of(2026, 1, 10));
+            }
+        });
+        assertEquals("El número de lote debe existir.", excepcion.getMessage());
+    }
+
+    @Test
+    public void evaluarPosturaSemanalConFechaAnteriorAlNacimientoLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.evaluarPosturaSemanal(1, LocalDate.of(2024, 12, 31));
+            }
+        });
+        assertEquals("La fecha no puede ser anterior al nacimiento del lote.", excepcion.getMessage());
+    }
+
+    private Produccion crearProduccion(LocalDate fecha, int nroLote, int cantidadHuevos, String cantidadMaples) {
+        return new Produccion(
+                fecha,
+                nroLote,
+                new BigDecimal(cantidadMaples),
+                cantidadHuevos,
+                new BigDecimal("0.50"),
+                new BigDecimal("0.50"),
+                new BigDecimal("0.50"),
+                new BigDecimal("0.50"),
+                new BigDecimal("0.50"),
+                new BigDecimal("0.50")
+        );
+    }
+}
