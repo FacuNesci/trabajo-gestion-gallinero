@@ -1,11 +1,14 @@
 package com.gallinero.service;
 
+import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.ProduccionDAO;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -43,7 +46,57 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error de persistencia.
      */
     public void registrarProduccion(Produccion produccion) throws SQLException {
-        // TODO: implementar validaciones e inserción
+        if (produccion == null) throw new IllegalArgumentException("La produccion no puede ser nula");
+
+        if (produccion.getNroLote() <= 0) throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
+
+        LocalDate fecha = produccion.getFechaProduccion();
+        if (fecha == null) throw new IllegalArgumentException("La fecha de produccion es obligatoria");
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(produccion.getNroLote());
+        if (loteOpcional.isEmpty()) throw new IllegalArgumentException("El numero de lote debe existir");
+
+        Lote lote = loteOpcional.get();
+        if (fecha.isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote");
+        }
+
+        if (fecha.isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha no puede ser futura");
+
+        if (produccion.getCantidadHuevos() < 0) throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
+
+        if (esMapleInvalido(produccion.getMaplesExtra())
+                || esMapleInvalido(produccion.getMaplesGrande())
+                || esMapleInvalido(produccion.getMaplesJumbo())
+                || esMapleInvalido(produccion.getMaplesMediano())
+                || esMapleInvalido(produccion.getMaplesMedianito())
+                || esMapleInvalido(produccion.getMaplesPrepostura())) {
+            throw new IllegalArgumentException("Las cantidades de maples por tamaño no pueden ser nulas ni negativas");
+        }
+
+        BigDecimal sumaMaples = produccion.getMaplesJumbo()
+                .add(produccion.getMaplesExtra())
+                .add(produccion.getMaplesGrande())
+                .add(produccion.getMaplesMediano())
+                .add(produccion.getMaplesMedianito())
+                .add(produccion.getMaplesPrepostura());
+
+        if (produccion.getCantidadMaples() == null) produccion.setCantidadMaples(BigDecimal.ZERO);
+
+        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
+        }
+
+        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) > 0
+                && sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
+            throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
+        }
+
+        if (produccionDAO.buscarPorFechaYLote(fecha, produccion.getNroLote()).isPresent()) {
+            throw new IllegalArgumentException("Ya existe una producción registrada para ese lote en la fecha indicada");
+        }
+
+        produccionDAO.insertarProduccion(produccion);
     }
 
     /**
@@ -61,8 +114,12 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public double calcularPorcentajePosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
-        // TODO: implementar cálculo diario
-        return 0.0;
+        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
+
+        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fecha, nroLote);
+        if (produccionOpcional.isEmpty()) return 0.0;
+
+        return (produccionOpcional.get().getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
     }
 
     /**
@@ -80,8 +137,19 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public double calcularPorcentajePosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
-        // TODO: implementar cálculo semanal
-        return 0.0;
+        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
+
+        LocalDate fechaInicioSemana = fechaFinSemana.minusDays(6);
+        List<Produccion> registros = produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaInicioSemana, fechaFinSemana);
+
+        if (registros.isEmpty()) return 0.0;
+
+        int totalHuevos = 0;
+        for (Produccion p : registros) {
+            totalHuevos += p.getCantidadHuevos();
+        }
+
+        return (totalHuevos * 100.0) / ((double) lote.getCantGallinasActual() * registros.size());
     }
 
     /**
@@ -93,8 +161,8 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public Optional<Produccion> obtenerMayorProduccion(int nroLote) throws SQLException {
-        // TODO: implementar consulta
-        return Optional.empty();
+        validarExistenciaLote(nroLote);
+        return produccionDAO.obtenerMayorProduccion(nroLote);
     }
 
     /**
@@ -106,8 +174,8 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public Optional<Produccion> obtenerMenorProduccion(int nroLote) throws SQLException {
-        // TODO: implementar consulta
-        return Optional.empty();
+        validarExistenciaLote(nroLote);
+        return produccionDAO.obtenerMenorProduccion(nroLote);
     }
 
     /**
@@ -120,9 +188,51 @@ public class ProduccionService {
      * @throws IllegalArgumentException Si las fechas son nulas, el rango es inválido o el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public int calcularTotalHuevosPeriodo(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta)
-            throws SQLException {
-        // TODO: implementar suma en rango
-        return 0;
+    public int calcularTotalHuevosPeriodo(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        if (fechaDesde == null || fechaHasta == null) {
+            throw new IllegalArgumentException("Las fechas del período son obligatorias");
+        }
+
+        if (fechaDesde.isAfter(fechaHasta)) {
+            throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
+        }
+
+        validarExistenciaLote(nroLote);
+
+        List<Produccion> producciones = produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaDesde, fechaHasta);
+        int huevosTotales = 0;
+        for (Produccion p : producciones) {
+            huevosTotales += p.getCantidadHuevos();
+        }
+
+        return huevosTotales;
+    }
+
+    private boolean esMapleInvalido(BigDecimal cantidad) {
+        return cantidad == null || cantidad.compareTo(BigDecimal.ZERO) < 0;
+    }
+
+    private void validarExistenciaLote(int nroLote) throws SQLException {
+        if (loteDAO.buscarPorNumero(nroLote).isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+    }
+
+    private Lote validarPrecondicionesPostura(int nroLote, LocalDate fecha) throws SQLException {
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha no puede ser nula.");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+
+        Lote lote = loteOpcional.get();
+        if (lote.getCantGallinasActual() <= 0) {
+            throw new IllegalStateException("El lote no tiene gallinas activas.");
+        }
+
+        return lote;
     }
 }
