@@ -1,5 +1,6 @@
 package com.gallinero.service;
 
+import com.gallinero.model.EvaluacionPostura;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
 import com.gallinero.repository.LoteDAO;
@@ -8,6 +9,7 @@ import com.gallinero.repository.ProduccionDAO;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,7 +20,7 @@ import java.util.Optional;
  * Valida la coherencia de las cargas diarias por lote (tanto de huevos totales
  * como de maples clasificados por tamaño), calcula los porcentajes de postura
  * diaria y semanal en función de la población activa de cada camada y expone
- * consultas de totales y récords históricos.
+ * consultas de totales, evaluaciones contra la curva ideal y récords históricos.
  * </p>
  */
 public class ProduccionService {
@@ -46,24 +48,36 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error de persistencia.
      */
     public void registrarProduccion(Produccion produccion) throws SQLException {
-        if (produccion == null) throw new IllegalArgumentException("La produccion no puede ser nula");
+        if (produccion == null) {
+            throw new IllegalArgumentException("La produccion no puede ser nula");
+        }
 
-        if (produccion.getNroLote() <= 0) throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
+        if (produccion.getNroLote() <= 0) {
+            throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
+        }
 
         LocalDate fecha = produccion.getFechaProduccion();
-        if (fecha == null) throw new IllegalArgumentException("La fecha de produccion es obligatoria");
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha de produccion es obligatoria");
+        }
 
         Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(produccion.getNroLote());
-        if (loteOpcional.isEmpty()) throw new IllegalArgumentException("El numero de lote debe existir");
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El numero de lote debe existir");
+        }
 
         Lote lote = loteOpcional.get();
         if (fecha.isBefore(lote.getFechaNacimiento())) {
             throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote");
         }
 
-        if (fecha.isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha no puede ser futura");
+        if (fecha.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha no puede ser futura");
+        }
 
-        if (produccion.getCantidadHuevos() < 0) throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
+        if (produccion.getCantidadHuevos() < 0) {
+            throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
+        }
 
         if (esMapleInvalido(produccion.getMaplesExtra())
                 || esMapleInvalido(produccion.getMaplesGrande())
@@ -81,7 +95,9 @@ public class ProduccionService {
                 .add(produccion.getMaplesMedianito())
                 .add(produccion.getMaplesPrepostura());
 
-        if (produccion.getCantidadMaples() == null) produccion.setCantidadMaples(BigDecimal.ZERO);
+        if (produccion.getCantidadMaples() == null) {
+            produccion.setCantidadMaples(BigDecimal.ZERO);
+        }
 
         if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
@@ -109,17 +125,13 @@ public class ProduccionService {
      * @param nroLote Número del lote a evaluar.
      * @param fecha   Fecha de recolección.
      * @return Porcentaje de postura diaria (0.0 a 100.0+).
-     * @throws IllegalArgumentException Si la fecha es nula o el lote no existe.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento.
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public double calcularPorcentajePosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
         Lote lote = validarPrecondicionesPostura(nroLote, fecha);
-
-        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fecha, nroLote);
-        if (produccionOpcional.isEmpty()) return 0.0;
-
-        return (produccionOpcional.get().getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
+        return calcularPosturaDiariaConLote(lote, fecha);
     }
 
     /**
@@ -132,24 +144,93 @@ public class ProduccionService {
      * @param nroLote        Número del lote a evaluar.
      * @param fechaFinSemana Último día de la ventana semanal (inclusive).
      * @return Porcentaje de postura semanal promedio, o {@code 0.0} si no hay registros en la semana.
-     * @throws IllegalArgumentException Si la fecha es nula o el lote no existe.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento.
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public double calcularPorcentajePosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
         Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
+        return calcularPosturaSemanalConLote(lote, fechaFinSemana);
+    }
 
-        LocalDate fechaInicioSemana = fechaFinSemana.minusDays(6);
-        List<Produccion> registros = produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaInicioSemana, fechaFinSemana);
+    /**
+     * Evalúa la postura diaria real de un lote contra la postura ideal esperada
+     * para su edad en semanas.
+     *
+     * @param nroLote Número del lote a evaluar.
+     * @param fecha   Fecha de la producción a evaluar.
+     * @return Evaluación con postura real, ideal, diferencia y estado.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento del lote.
+     * @throws IllegalStateException    Si el lote no tiene gallinas activas.
+     * @throws SQLException             Si ocurre un error al consultar los datos.
+     */
+    public EvaluacionPostura evaluarPosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
 
-        if (registros.isEmpty()) return 0.0;
+        long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fecha);
+        double posturaReal = calcularPosturaDiariaConLote(lote, fecha);
+        double posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida);
+        double diferencia = posturaReal - posturaIdeal;
+        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia);
 
-        int totalHuevos = 0;
-        for (Produccion p : registros) {
-            totalHuevos += p.getCantidadHuevos();
+        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal, posturaIdeal, diferencia, estado);
+    }
+
+    /**
+     * Evalúa la postura semanal real de un lote contra la postura ideal esperada
+     * para su edad en semanas al final de la ventana evaluada.
+     *
+     * @param nroLote        Número del lote a evaluar.
+     * @param fechaFinSemana Fecha final de la ventana semanal evaluada.
+     * @return Evaluación con postura real, ideal, diferencia y estado.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento del lote.
+     * @throws IllegalStateException    Si el lote no tiene gallinas activas.
+     * @throws SQLException             Si ocurre un error al consultar los datos.
+     */
+    public EvaluacionPostura evaluarPosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
+
+        long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaFinSemana);
+        double posturaReal = calcularPosturaSemanalConLote(lote, fechaFinSemana);
+        double posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida);
+        double diferencia = posturaReal - posturaIdeal;
+        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia);
+
+        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal, posturaIdeal, diferencia, estado);
+    }
+
+    /**
+     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas.
+     *
+     * @param semanasDeVida Semanas de vida cumplidas por el lote.
+     * @return Porcentaje de postura ideal esperado.
+     */
+    public double obtenerPosturaIdealPorSemana(long semanasDeVida) {
+        if (semanasDeVida < 18) {
+            return 0.0;
         }
-
-        return (totalHuevos * 100.0) / ((double) lote.getCantGallinasActual() * registros.size());
+        if (semanasDeVida <= 19) {
+            return 30.0;
+        }
+        if (semanasDeVida <= 21) {
+            return 75.0;
+        }
+        if (semanasDeVida <= 24) {
+            return 92.0;
+        }
+        if (semanasDeVida <= 35) {
+            return 95.0;
+        }
+        if (semanasDeVida <= 50) {
+            return 90.0;
+        }
+        if (semanasDeVida <= 65) {
+            return 84.0;
+        }
+        if (semanasDeVida <= 80) {
+            return 78.0;
+        }
+        return 70.0;
     }
 
     /**
@@ -208,6 +289,44 @@ public class ProduccionService {
         return huevosTotales;
     }
 
+    private double calcularPosturaDiariaConLote(Lote lote, LocalDate fecha) throws SQLException {
+        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fecha, lote.getNroLote());
+        if (produccionOpcional.isEmpty()) {
+            return 0.0;
+        }
+
+        return (produccionOpcional.get().getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
+    }
+
+    private double calcularPosturaSemanalConLote(Lote lote, LocalDate fechaFinSemana) throws SQLException {
+        LocalDate fechaInicioSemana = fechaFinSemana.minusDays(6);
+        List<Produccion> registros = produccionDAO.listarPorLoteYRangoFechas(lote.getNroLote(), fechaInicioSemana, fechaFinSemana);
+
+        if (registros.isEmpty()) {
+            return 0.0;
+        }
+
+        int totalHuevos = 0;
+        for (Produccion p : registros) {
+            totalHuevos += p.getCantidadHuevos();
+        }
+
+        return (totalHuevos * 100.0) / ((double) lote.getCantGallinasActual() * registros.size());
+    }
+
+    private EvaluacionPostura.EstadoPostura clasificarEstadoPostura(long semanasDeVida, double diferencia) {
+        if (semanasDeVida < 18) {
+            return EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA;
+        }
+        if (diferencia >= -5.0) {
+            return EvaluacionPostura.EstadoPostura.OPTIMO;
+        }
+        if (diferencia >= -12.0) {
+            return EvaluacionPostura.EstadoPostura.ALERTA;
+        }
+        return EvaluacionPostura.EstadoPostura.CRITICO;
+    }
+
     private boolean esMapleInvalido(BigDecimal cantidad) {
         return cantidad == null || cantidad.compareTo(BigDecimal.ZERO) < 0;
     }
@@ -231,6 +350,10 @@ public class ProduccionService {
         Lote lote = loteOpcional.get();
         if (lote.getCantGallinasActual() <= 0) {
             throw new IllegalStateException("El lote no tiene gallinas activas.");
+        }
+
+        if (fecha.isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote.");
         }
 
         return lote;
