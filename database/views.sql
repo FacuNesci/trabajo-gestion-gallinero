@@ -47,3 +47,35 @@ WHERE vendido = TRUE
 GROUP BY tipo_maple_pedido
 ORDER BY ingreso_total DESC;
 
+
+CREATE OR REPLACE VIEW gallinero.v_resumen_productivo_por_lote AS
+SELECT l.nro_lote, l.fecha_nacimiento, l.cantidad_gallinas_inicial, l.cant_gallinas_actual, 
+    COUNT(p.*) AS cant_registrados, 
+    SUM(p.cantidad_huevos) AS cant_huvos, 
+    SUM(p.cantidad_maples) AS cant_maples, 
+    AVG(p.cantidad_huevos) AS promedio_huevos
+FROM lote l INNER JOIN produccion p ON l.nro_lote = p.nro_lote
+GROUP BY l.nro_lote, l.fecha_nacimiento, l.cantidad_gallinas_inicial, l.cant_gallinas_actual
+ORDER BY l.nro_lote;
+
+
+CREATE OR REPLACE VIEW gallinero.v_estado_sanitario_lotes AS
+SELECT l.nro_lote, l.cantidad_gallinas_inicial, l.cant_gallinas_actual,
+    COUNT(b.id_baja) AS eventos_baja, 
+    SUM(b.cantidad_bajas) AS total_bajas
+FROM gallinero.lote l
+LEFT JOIN gallinero.baja_gallina b ON l.nro_lote = b.nro_lote
+GROUP BY l.nro_lote, l.cantidad_gallinas_inicial, l.cant_gallinas_actual
+ORDER BY l.nro_lote;
+
+
+CREATE OR REPLACE VIEW gallinero.v_balance_mensual AS
+SELECT i.anio, i.mes, i.total_ingresos, a.precio_alimentos 
+        AS total_alimento, g.total_gastado AS total_gastos_generales,
+    (i.total_ingresos - a.precio_alimentos - g.total_gastado) AS balance_neto
+FROM gallinero.v_ingresos_mensuales i
+LEFT JOIN gallinero.v_egresos_alimento_mensual a
+    ON i.anio = a.anio AND i.mes = a.mes
+LEFT JOIN gallinero.v_gastos_generales_mensual g
+    ON i.anio = g.anio AND i.mes = g.mes
+ORDER BY i.anio DESC, i.mes DESC;
