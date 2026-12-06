@@ -1,0 +1,130 @@
+package com.gallinero.service;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.gallinero.model.Lote;
+import com.gallinero.model.Vacunacion;
+import com.gallinero.repository.LoteDAO;
+import com.gallinero.repository.VacunacionDAO;
+
+/**
+ * Servicio de lógica de negocio para la gestión sanitaria y el calendario de
+ * vacunación de los lotes del establecimiento avícola.
+ * <p>
+ * Coordina las validaciones de existencia de lote, integridad de datos obligatorios
+ * y coherencia temporal de refuerzos antes de delegar la persistencia en
+ * {@link VacunacionDAO}.
+ * </p>
+ *
+ * @see VacunacionDAO
+ * @see LoteDAO
+ * @see Vacunacion
+ */
+public class VacunacionService {
+    
+    private final LoteDAO loteDAO;
+    private final VacunacionDAO vacunacionDAO;
+
+    /**
+     * Construye el servicio inyectando las dependencias de acceso a datos necesarias.
+     *
+     * @param vacunacionDAO DAO encargado de la persistencia de vacunaciones.
+     * @param loteDAO       DAO encargado de consultar y validar la existencia de lotes.
+     * @throws NullPointerException Si alguno de los DAOs proporcionados es {@code null}.
+     */
+    public VacunacionService(LoteDAO loteDAO, VacunacionDAO vacunacionDAO){
+        this.loteDAO = Objects.requireNonNull(loteDAO, "loteDAO no puede ser nulo");
+        this.vacunacionDAO = Objects.requireNonNull(vacunacionDAO, "vacunacionDAO no puede ser nulo");
+    }
+
+    /**
+     * Valida y registra una nueva aplicación de vacuna sobre un lote existente.
+     * <p>
+     * Verifica que los campos obligatorios estén presentes, que el lote asociado
+     * exista en el sistema y que, en caso de indicarse una fecha de refuerzo
+     * ({@code proximaFecha}), esta no sea anterior a la fecha de aplicación.
+     * </p>
+     *
+     * @param vacunacion Entidad {@link Vacunacion} a registrar.
+     * @throws IllegalArgumentException Si algún dato obligatorio es inválido, el lote no existe
+     *                                  o las fechas son incoherentes.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public void registrarVacunacion(Vacunacion vacunacion) throws SQLException {
+        if (vacunacion == null) {
+            throw new IllegalArgumentException("La vacunación a registrar no puede ser null.");
+        }
+        if (vacunacion.getFechaVacunacion() == null) {
+            throw new IllegalArgumentException("La fecha de vacunación es obligatoria.");
+        }
+        if (vacunacion.getTipoVacuna() == null || vacunacion.getTipoVacuna().isBlank()) {
+            throw new IllegalArgumentException("El tipo de vacuna es obligatorio.");
+        }
+        if (vacunacion.getProximaFecha() != null
+                && vacunacion.getProximaFecha().isBefore(vacunacion.getFechaVacunacion())) {
+            throw new IllegalArgumentException(
+                    "La fecha del próximo refuerzo no puede ser anterior a la fecha de vacunación."
+            );
+        }
+
+        if (loteDAO.buscarPorNumero(vacunacion.getNroLote()).isEmpty()) {
+            throw new IllegalArgumentException("No existe un lote registrado con el número: " + vacunacion.getNroLote());
+        }
+
+        vacunacionDAO.insertarVacunacion(vacunacion);
+    }
+
+    /**
+     * Busca un registro de vacunación específico por su identificador único.
+     *
+     * @param idVacunacion Identificador único del registro sanitario.
+     * @return Un {@link Optional} con la {@link Vacunacion} encontrada, o vacío si no existe.
+     * @throws IllegalArgumentException Si el identificador es menor o igual a cero.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public Optional<Vacunacion> buscarPorId(int idVacunacion) throws SQLException {
+        if(idVacunacion <= 0){
+            throw new IllegalArgumentException("El id de la vacunacion debe ser mayor que 0");
+        }
+
+        return vacunacionDAO.buscarPorId(idVacunacion);
+    }
+
+    /**
+     * Obtiene el historial sanitario completo de un lote específico.
+     *
+     * @param nroLote Número identificador del lote.
+     * @return Lista de {@link Vacunacion} aplicadas al lote, ordenadas de más reciente a más antigua.
+     * @throws IllegalArgumentException Si el lote indicado no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Vacunacion> obtenerHistorialPorLote(int nroLote) throws SQLException {
+        if (loteDAO.buscarPorNumero(nroLote).isEmpty()) {
+            throw new IllegalArgumentException("No existe un lote registrado con el número: " + nroLote);
+        }
+
+        return vacunacionDAO.listarPorLote(nroLote);
+    }
+
+    /**
+     * Consulta las vacunaciones que tienen un refuerzo vencido o programado dentro de los
+     * próximos {@code diasAnticipacion} días a partir de la fecha actual.
+     *
+     * @param diasAnticipacion Cantidad de días hacia adelante a incluir en la ventana de alerta
+     *                         (0 incluye solo vencidas o programadas para hoy).
+     * @return Lista de {@link Vacunacion} ordenadas por fecha de refuerzo ascendente.
+     * @throws IllegalArgumentException Si {@code diasAnticipacion} es negativo.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Vacunacion> obtenerProximasVacunas(int diasAnticipacion) throws SQLException {
+        if (diasAnticipacion < 0) {
+            throw new IllegalArgumentException("Los días de anticipación no pueden ser negativos.");
+        }
+        LocalDate fechaLimite = LocalDate.now().plusDays(diasAnticipacion);
+        return vacunacionDAO.listarProximasVacunaciones(fechaLimite);
+    }
+}
