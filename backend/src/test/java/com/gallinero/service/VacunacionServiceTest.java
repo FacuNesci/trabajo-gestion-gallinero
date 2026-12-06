@@ -1,0 +1,236 @@
+package com.gallinero.service;
+
+import com.gallinero.model.Lote;
+import com.gallinero.model.Vacunacion;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class VacunacionServiceTest {
+
+    private LoteDAOStub loteDAOStub;
+    private VacunacionDAOStub vacunacionDAOStub;
+    private VacunacionService vacunacionService;
+
+    @BeforeEach
+    public void setUp() {
+        loteDAOStub = new LoteDAOStub();
+        vacunacionDAOStub = new VacunacionDAOStub();
+        vacunacionService = new VacunacionService(loteDAOStub, vacunacionDAOStub);
+
+        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100);
+        loteDAOStub.agregarLote(lote);
+    }
+
+    @Test
+    public void registrarVacunacionValidaGuardaRegistro() throws SQLException {
+        Vacunacion vacunacion = new Vacunacion(
+                1,
+                LocalDate.of(2026, 1, 10),
+                "Newcastle",
+                "Agua de bebida",
+                LocalDate.of(2026, 2, 10),
+                "Sin observaciones"
+        );
+
+        vacunacionService.registrarVacunacion(vacunacion);
+
+        Optional<Vacunacion> guardada = vacunacionDAOStub.buscarPorId(vacunacion.getIdVacunacion());
+        assertTrue(guardada.isPresent());
+        assertEquals(1, guardada.get().getNroLote());
+        assertEquals("Newcastle", guardada.get().getTipoVacuna());
+        assertEquals(LocalDate.of(2026, 1, 10), guardada.get().getFechaVacunacion());
+    }
+
+    @Test
+    public void registrarVacunacionNulaLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(null);
+            }
+        });
+        assertEquals("La vacunación a registrar no puede ser null.", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConFechaNulaLanzaExcepcion() {
+        Vacunacion vacunacion = new Vacunacion(1, null, "Newcastle", "Oral", null, "");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(vacunacion);
+            }
+        });
+        assertEquals("La fecha de vacunación es obligatoria.", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConTipoNuloLanzaExcepcion() {
+        Vacunacion vacunacion = new Vacunacion(1, LocalDate.of(2026, 1, 10), null, "Oral", null, "");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(vacunacion);
+            }
+        });
+        assertEquals("El tipo de vacuna es obligatorio.", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConTipoEnBlancoLanzaExcepcion() {
+        Vacunacion vacunacion = new Vacunacion(1, LocalDate.of(2026, 1, 10), "   ", "Oral", null, "");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(vacunacion);
+            }
+        });
+        assertEquals("El tipo de vacuna es obligatorio.", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConProximaFechaAnteriorLanzaExcepcion() {
+        Vacunacion vacunacion = new Vacunacion(
+                1,
+                LocalDate.of(2026, 1, 10),
+                "Newcastle",
+                "Oral",
+                LocalDate.of(2026, 1, 9),
+                ""
+        );
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(vacunacion);
+            }
+        });
+        assertEquals("La fecha del próximo refuerzo no puede ser anterior a la fecha de vacunación.", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConLoteInexistenteLanzaExcepcion() {
+        Vacunacion vacunacion = new Vacunacion(99, LocalDate.of(2026, 1, 10), "Newcastle", "Oral", null, "");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.registrarVacunacion(vacunacion);
+            }
+        });
+        assertEquals("No existe un lote registrado con el número: 99", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarVacunacionConProximaFechaNulaEsValida() throws SQLException {
+        Vacunacion vacunacion = new Vacunacion(1, LocalDate.of(2026, 1, 10), "Bronquitis", "Ocular", null, "Aplicada");
+
+        vacunacionService.registrarVacunacion(vacunacion);
+
+        Optional<Vacunacion> guardada = vacunacionDAOStub.buscarPorId(vacunacion.getIdVacunacion());
+        assertTrue(guardada.isPresent());
+        assertEquals(null, guardada.get().getProximaFecha());
+    }
+
+    @Test
+    public void buscarPorIdConIdInvalidoLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.buscarPorId(0);
+            }
+        });
+        assertEquals("El id de la vacunacion debe ser mayor que 0", excepcion.getMessage());
+    }
+
+    @Test
+    public void buscarPorIdExistenteDevuelveVacunacion() throws SQLException {
+        Vacunacion vacunacion = new Vacunacion(10, 1, LocalDate.of(2026, 1, 10), "Newcastle", "Oral", null, "");
+        vacunacionDAOStub.agregarVacunacion(vacunacion);
+
+        Optional<Vacunacion> resultado = vacunacionService.buscarPorId(10);
+
+        assertTrue(resultado.isPresent());
+        assertEquals(10, resultado.get().getIdVacunacion());
+        assertEquals("Newcastle", resultado.get().getTipoVacuna());
+    }
+
+    @Test
+    public void buscarPorIdInexistenteDevuelveVacio() throws SQLException {
+        Optional<Vacunacion> resultado = vacunacionService.buscarPorId(999);
+
+        assertFalse(resultado.isPresent());
+    }
+
+    @Test
+    public void obtenerHistorialPorLoteInexistenteLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.obtenerHistorialPorLote(99);
+            }
+        });
+        assertEquals("No existe un lote registrado con el número: 99", excepcion.getMessage());
+    }
+
+    @Test
+    public void obtenerHistorialPorLoteDevuelveRegistrosDelLote() throws SQLException {
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(1, 1, LocalDate.of(2026, 1, 10), "Newcastle", "Oral", null, ""));
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(2, 1, LocalDate.of(2026, 2, 10), "Bronquitis", "Ocular", null, ""));
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(3, 2, LocalDate.of(2026, 1, 10), "Gumboro", "Agua", null, ""));
+
+        List<Vacunacion> historial = vacunacionService.obtenerHistorialPorLote(1);
+
+        assertEquals(2, historial.size());
+        assertEquals(1, historial.get(0).getNroLote());
+        assertEquals(1, historial.get(1).getNroLote());
+    }
+
+    @Test
+    public void obtenerProximasVacunasConDiasNegativosLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                vacunacionService.obtenerProximasVacunas(-1);
+            }
+        });
+        assertEquals("Los días de anticipación no pueden ser negativos.", excepcion.getMessage());
+    }
+
+    @Test
+    public void obtenerProximasVacunasUsaFechaLimiteCalculada() throws SQLException {
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(1, 1, LocalDate.of(2026, 1, 1), "Newcastle", "Oral", LocalDate.now().plusDays(2), ""));
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(2, 1, LocalDate.of(2026, 1, 1), "Bronquitis", "Ocular", LocalDate.now().plusDays(20), ""));
+
+        List<Vacunacion> proximas = vacunacionService.obtenerProximasVacunas(7);
+
+        assertEquals(LocalDate.now().plusDays(7), vacunacionDAOStub.getUltimaFechaLimiteConsultada());
+        assertEquals(1, proximas.size());
+        assertEquals(1, proximas.get(0).getIdVacunacion());
+    }
+
+    @Test
+    public void obtenerProximasVacunasConCeroDiasUsaFechaActual() throws SQLException {
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(1, 1, LocalDate.of(2026, 1, 1), "Newcastle", "Oral", LocalDate.now(), ""));
+        vacunacionDAOStub.agregarVacunacion(new Vacunacion(2, 1, LocalDate.of(2026, 1, 1), "Bronquitis", "Ocular", LocalDate.now().plusDays(1), ""));
+
+        List<Vacunacion> proximas = vacunacionService.obtenerProximasVacunas(0);
+
+        assertEquals(LocalDate.now(), vacunacionDAOStub.getUltimaFechaLimiteConsultada());
+        assertEquals(1, proximas.size());
+        assertEquals(1, proximas.get(0).getIdVacunacion());
+    }
+}
