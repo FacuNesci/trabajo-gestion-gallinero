@@ -1,0 +1,186 @@
+package com.gallinero.repository;
+
+import com.gallinero.config.DatabaseConfig;
+import com.gallinero.model.Vacunacion;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Implementación JDBC de {@link VacunacionDAO} sobre PostgreSQL.
+ * <p>
+ * Obtiene las conexiones mediante {@link DatabaseConfig} y administra
+ * transacciones explícitas en la inserción. La clave primaria {@code id_vacunacion}
+ * es autogenerada por la base de datos y se recupera tras ejecutar el
+ * {@code INSERT}. Las columnas {@code dosis_o_via}, {@code proxima_fecha} y
+ * {@code observaciones} admiten valores {@code NULL}. Las consultas de lectura
+ * utilizan try-with-resources para liberar los recursos JDBC.
+ * </p>
+ *
+ * @see VacunacionDAO
+ * @see DatabaseConfig
+ */
+public class VacunacionDAOjdbc implements VacunacionDAO {
+
+    private static final String COLUMNAS = "id_vacunacion, nro_lote, fecha_vacunacion, "
+            + "tipo_vacuna, dosis_o_via, proxima_fecha, observaciones";
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * La inserción se ejecuta dentro de una transacción que se confirma solo si
+     * la sentencia finaliza correctamente. Tras insertar, asigna el identificador
+     * autogenerado al objeto {@link Vacunacion} recibido.
+     * </p>
+     */
+    @Override
+    public void insertarVacunacion(Vacunacion vacunacion) throws SQLException {
+        String insert = "INSERT INTO gallinero.vacunacion "
+                + "(nro_lote, fecha_vacunacion, tipo_vacuna, dosis_o_via, proxima_fecha, observaciones) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+
+        try (Connection conexion = DatabaseConfig.getConnection()) {
+            conexion.setAutoCommit(false);
+            try (PreparedStatement ps = conexion.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setInt(1, vacunacion.getNroLote());
+                ps.setDate(2, Date.valueOf(vacunacion.getFechaVacunacion()));
+                ps.setString(3, vacunacion.getTipoVacuna());
+                ps.setString(4, vacunacion.getDosisOVia());
+
+                if (vacunacion.getProximaFecha() != null) {
+                    ps.setDate(5, Date.valueOf(vacunacion.getProximaFecha()));
+                } else {
+                    ps.setNull(5, Types.DATE);
+                }
+
+                ps.setString(6, vacunacion.getObservaciones());
+
+                ps.executeUpdate();
+
+                try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        vacunacion.setIdVacunacion(generatedKeys.getInt(1));
+                    }
+                }
+
+                conexion.commit();
+            } catch (SQLException e) {
+                conexion.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Devuelve {@link Optional#empty()} cuando no existe un registro sanitario
+     * con el identificador indicado.
+     * </p>
+     */
+    @Override
+    public Optional<Vacunacion> buscarPorId(int idVacunacion) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
+                + "WHERE id_vacunacion = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setInt(1, idVacunacion);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapearVacunacion(rs));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * El orden descendente por {@code fecha_vacunacion} deja primero las
+     * aplicaciones más recientes del lote.
+     * </p>
+     */
+    @Override
+    public List<Vacunacion> listarPorLote(int nroLote) throws SQLException {
+        List<Vacunacion> lista = new LinkedList<>();
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
+                + "WHERE nro_lote = ? ORDER BY fecha_vacunacion DESC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setInt(1, nroLote);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearVacunacion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Filtra los registros donde {@code proxima_fecha} no es nula y es menor o
+     * igual a {@code fechaLimite}, ordenados de forma ascendente para priorizar
+     * los refuerzos vencidos o más próximos.
+     * </p>
+     */
+    @Override
+    public List<Vacunacion> listarProximasVacunaciones(LocalDate fechaLimite) throws SQLException {
+        List<Vacunacion> lista = new LinkedList<>();
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
+                + "WHERE proxima_fecha IS NOT NULL AND proxima_fecha <= ? "
+                + "ORDER BY proxima_fecha ASC";
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setDate(1, Date.valueOf(fechaLimite));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearVacunacion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * Convierte la fila actual del {@link ResultSet} en una entidad {@link Vacunacion}.
+     *
+     * @param rs Resultado posicionado en la fila a mapear.
+     * @return Instancia de {@link Vacunacion} con los valores de la fila.
+     * @throws SQLException Si ocurre un error al leer alguna columna.
+     */
+    private Vacunacion mapearVacunacion(ResultSet rs) throws SQLException {
+        int idVacunacion = rs.getInt("id_vacunacion");
+        int nroLote = rs.getInt("nro_lote");
+
+        Date sqlFechaVacunacion = rs.getDate("fecha_vacunacion");
+        LocalDate fechaVacunacion = (sqlFechaVacunacion != null) ? sqlFechaVacunacion.toLocalDate() : null;
+
+        String tipoVacuna = rs.getString("tipo_vacuna");
+        String dosisOVia = rs.getString("dosis_o_via");
+
+        Date sqlProximaFecha = rs.getDate("proxima_fecha");
+        LocalDate proximaFecha = (sqlProximaFecha != null) ? sqlProximaFecha.toLocalDate() : null;
+
+        String observaciones = rs.getString("observaciones");
+
+        return new Vacunacion(idVacunacion, nroLote, fechaVacunacion, tipoVacuna, dosisOVia, proximaFecha, observaciones);
+    }
+}
