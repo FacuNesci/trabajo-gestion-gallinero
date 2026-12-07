@@ -49,13 +49,13 @@ ORDER BY ingreso_total DESC;
 
 
 CREATE OR REPLACE VIEW gallinero.v_resumen_productivo_por_lote AS
-SELECT l.nro_lote, l.fecha_nacimiento, l.cantidad_gallinas_inicial, l.cant_gallinas_actual, 
+SELECT l.nro_lote, l.fecha_nacimiento, l.raza, l.cantidad_gallinas_inicial, l.cant_gallinas_actual, 
     COUNT(p.*) AS cant_registrados, 
     SUM(p.cantidad_huevos) AS cant_huvos, 
     SUM(p.cantidad_maples) AS cant_maples, 
     AVG(p.cantidad_huevos) AS promedio_huevos
 FROM lote l INNER JOIN produccion p ON l.nro_lote = p.nro_lote
-GROUP BY l.nro_lote, l.fecha_nacimiento, l.cantidad_gallinas_inicial, l.cant_gallinas_actual
+GROUP BY l.nro_lote, l.fecha_nacimiento, l.raza, l.cantidad_gallinas_inicial, l.cant_gallinas_actual
 ORDER BY l.nro_lote;
 
 

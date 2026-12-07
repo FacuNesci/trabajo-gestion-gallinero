@@ -63,7 +63,8 @@ public class LoteDAOStub implements LoteDAO {
                 lote.getNroLote(),
                 lote.getFechaNacimiento(),
                 lote.getCantidadGallinasInicial(),
-                lote.getCantGallinasActual()
+                lote.getCantGallinasActual(),
+                lote.getRaza()
         );
     }
 }

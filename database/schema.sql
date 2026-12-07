@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS gallinero.lote (
     nro_lote INT PRIMARY KEY,
     fecha_nacimiento DATE NOT NULL,
     cantidad_gallinas_inicial INT NOT NULL CHECK (cantidad_gallinas_inicial > 0),
-    cant_gallinas_actual INT NOT NULL CHECK (cant_gallinas_actual >= 0)
+    cant_gallinas_actual INT NOT NULL CHECK (cant_gallinas_actual >= 0),
+    raza VARCHAR(50) NOT NULL,
+    CONSTRAINT chk_lote_raza CHECK (raza IN ('RHODE_ISLAND_RED', 'LOHMANN_BROWN'))
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.produccion (

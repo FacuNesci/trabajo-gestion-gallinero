@@ -27,7 +27,7 @@ public class VacunacionServiceTest {
         vacunacionDAOStub = new VacunacionDAOStub();
         vacunacionService = new VacunacionService(loteDAOStub, vacunacionDAOStub);
 
-        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100);
+        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100, "RHODE_ISLAND_RED");
         loteDAOStub.agregarLote(lote);
     }
 

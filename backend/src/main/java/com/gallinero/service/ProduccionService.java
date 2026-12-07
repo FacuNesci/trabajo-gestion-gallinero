@@ -155,82 +155,167 @@ public class ProduccionService {
 
     /**
      * Evalúa la postura diaria real de un lote contra la postura ideal esperada
-     * para su edad en semanas.
+     * para su edad en semanas y su raza.
      *
      * @param nroLote Número del lote a evaluar.
      * @param fecha   Fecha de la producción a evaluar.
      * @return Evaluación con postura real, ideal, diferencia y estado.
-     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento del lote.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe, la raza es inválida o la fecha es anterior al nacimiento del lote.
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public EvaluacionPostura evaluarPosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha no puede ser nula.");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+
+        Lote lote = loteOpcional.get();
+        if (lote.getCantGallinasActual() <= 0) {
+            throw new IllegalStateException("El lote no tiene gallinas activas.");
+        }
+
+        if (fecha.isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote.");
+        }
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fecha);
-        double posturaReal = calcularPosturaDiariaConLote(lote, fecha);
-        double posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida);
-        double diferencia = posturaReal - posturaIdeal;
-        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia);
+        BigDecimal posturaReal = BigDecimal.valueOf(calcularPorcentajePosturaDiaria(nroLote, fecha));
+        BigDecimal posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida, lote.getRaza());
+        BigDecimal diferencia = posturaReal.subtract(posturaIdeal);
+        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia.doubleValue());
 
-        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal, posturaIdeal, diferencia, estado);
+        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal.doubleValue(), posturaIdeal.doubleValue(), diferencia.doubleValue(), estado);
     }
 
     /**
      * Evalúa la postura semanal real de un lote contra la postura ideal esperada
-     * para su edad en semanas al final de la ventana evaluada.
+     * para su edad en semanas y su raza al final de la ventana evaluada.
      *
      * @param nroLote        Número del lote a evaluar.
      * @param fechaFinSemana Fecha final de la ventana semanal evaluada.
      * @return Evaluación con postura real, ideal, diferencia y estado.
-     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento del lote.
+     * @throws IllegalArgumentException Si la fecha es nula, el lote no existe, la raza es inválida o la fecha es anterior al nacimiento del lote.
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public EvaluacionPostura evaluarPosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
+        if (fechaFinSemana == null) {
+            throw new IllegalArgumentException("La fecha no puede ser nula.");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+
+        Lote lote = loteOpcional.get();
+        if (lote.getCantGallinasActual() <= 0) {
+            throw new IllegalStateException("El lote no tiene gallinas activas.");
+        }
+
+        if (fechaFinSemana.isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote.");
+        }
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaFinSemana);
-        double posturaReal = calcularPosturaSemanalConLote(lote, fechaFinSemana);
-        double posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida);
-        double diferencia = posturaReal - posturaIdeal;
-        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia);
+        BigDecimal posturaReal = BigDecimal.valueOf(calcularPorcentajePosturaSemanal(nroLote, fechaFinSemana));
+        BigDecimal posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida, lote.getRaza());
+        BigDecimal diferencia = posturaReal.subtract(posturaIdeal);
+        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia.doubleValue());
 
-        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal, posturaIdeal, diferencia, estado);
+        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal.doubleValue(), posturaIdeal.doubleValue(), diferencia.doubleValue(), estado);
     }
 
     /**
      * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas.
+     * <p>
+     * Mantiene la curva estándar Lohmann Brown por compatibilidad cuando no se indica raza.
+     * </p>
      *
      * @param semanasDeVida Semanas de vida cumplidas por el lote.
      * @return Porcentaje de postura ideal esperado.
      */
     public double obtenerPosturaIdealPorSemana(long semanasDeVida) {
+        return obtenerPosturaIdealPorSemana(semanasDeVida, "LOHMANN_BROWN").doubleValue();
+    }
+
+    /**
+     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas y su raza.
+     *
+     * @param semanasDeVida Semanas de vida cumplidas por el lote.
+     * @param raza          Raza del lote evaluado.
+     * @return Porcentaje de postura ideal esperado.
+     * @throws IllegalArgumentException Si la raza es nula, vacía o no está soportada.
+     */
+    public BigDecimal obtenerPosturaIdealPorSemana(long semanasDeVida, String raza) {
+        if (raza == null || raza.trim().isEmpty()) {
+            throw new IllegalArgumentException("La raza del lote es obligatoria.");
+        }
+        if ("LOHMANN_BROWN".equals(raza)) {
+            return obtenerPosturaIdealLohmannBrown(semanasDeVida);
+        }
+        if ("RHODE_ISLAND_RED".equals(raza)) {
+            return obtenerPosturaIdealRhodeIslandRed(semanasDeVida);
+        }
+        throw new IllegalArgumentException("La raza del lote no es válida: " + raza);
+    }
+
+    private BigDecimal obtenerPosturaIdealLohmannBrown(long semanasDeVida) {
         if (semanasDeVida < 18) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         if (semanasDeVida <= 19) {
-            return 30.0;
+            return new BigDecimal("30.00");
         }
         if (semanasDeVida <= 21) {
-            return 75.0;
+            return new BigDecimal("75.00");
         }
         if (semanasDeVida <= 24) {
-            return 92.0;
+            return new BigDecimal("92.00");
         }
         if (semanasDeVida <= 35) {
-            return 95.0;
+            return new BigDecimal("95.00");
         }
         if (semanasDeVida <= 50) {
-            return 90.0;
+            return new BigDecimal("90.00");
         }
         if (semanasDeVida <= 65) {
-            return 84.0;
+            return new BigDecimal("84.00");
         }
         if (semanasDeVida <= 80) {
-            return 78.0;
+            return new BigDecimal("78.00");
         }
-        return 70.0;
+        return new BigDecimal("70.00");
+    }
+
+    private BigDecimal obtenerPosturaIdealRhodeIslandRed(long semanasDeVida) {
+        if (semanasDeVida < 20) {
+            return BigDecimal.ZERO;
+        }
+        if (semanasDeVida <= 22) {
+            return new BigDecimal("35.00");
+        }
+        if (semanasDeVida <= 25) {
+            return new BigDecimal("65.00");
+        }
+        if (semanasDeVida <= 36) {
+            return new BigDecimal("80.00");
+        }
+        if (semanasDeVida <= 50) {
+            return new BigDecimal("75.00");
+        }
+        if (semanasDeVida <= 65) {
+            return new BigDecimal("70.00");
+        }
+        if (semanasDeVida <= 80) {
+            return new BigDecimal("65.00");
+        }
+        return new BigDecimal("60.00");
     }
 
     /**

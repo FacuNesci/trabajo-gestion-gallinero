@@ -56,9 +56,32 @@ public class LoteService {
                                                                                                         "La cantidad actual de gallinas debe estar entre 0 y la cantidad inicial ("
                                                                                                         + lote.getCantidadGallinasInicial() + ").");
 
+        if(lote.getRaza() == null || lote.getRaza().trim().isEmpty()) throw new IllegalArgumentException("La raza del lote es obligatoria");
+
+        if(!esRazaValida(lote.getRaza())) throw new IllegalArgumentException("La raza del lote no es válida. Valores permitidos: RHODE_ISLAND_RED, LOHMANN_BROWN");
+
         if(loteDAO.buscarPorNumero(lote.getNroLote()).isPresent()) throw new IllegalArgumentException("Ya existe un lote registrado con el número " + lote.getNroLote() + ".");
 
         loteDAO.insertarLote(lote);
+    }
+
+    /**
+     * Verifica si la raza indicada corresponde a una raza soportada por el sistema.
+     *
+     * @param raza Raza a validar.
+     * @return {@code true} si la raza es válida; {@code false} en caso contrario.
+     */
+    private boolean esRazaValida(String raza) {
+        if (raza == null) {
+            return false;
+        }
+        if (raza.equals("RHODE_ISLAND_RED")) {
+            return true;
+        }
+        if (raza.equals("LOHMANN_BROWN")) {
+            return true;
+        }
+        return false;
     }
 
 

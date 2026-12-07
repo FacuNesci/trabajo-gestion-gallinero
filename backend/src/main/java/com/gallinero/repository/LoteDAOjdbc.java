@@ -27,6 +27,8 @@ import com.gallinero.model.Lote;
  */
 public class LoteDAOjdbc implements LoteDAO{
 
+    private static final String COLUMNAS = "nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual, raza";
+
     /**
      * {@inheritDoc}
      * <p>
@@ -36,7 +38,7 @@ public class LoteDAOjdbc implements LoteDAO{
      */
     @Override
     public void insertarLote(Lote lote) throws SQLException {
-        String insert = "INSERT INTO lote (nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual) VALUES (?, ?, ?, ?)";
+        String insert = "INSERT INTO lote (nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual, raza) VALUES (?, ?, ?, ?, ?)";
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement ps = conexion.prepareStatement(insert)) {
@@ -44,6 +46,7 @@ public class LoteDAOjdbc implements LoteDAO{
                 ps.setDate(2, java.sql.Date.valueOf(lote.getFechaNacimiento()));
                 ps.setInt(3, lote.getCantidadGallinasInicial());
                 ps.setInt(4, lote.getCantGallinasActual());
+                ps.setString(5, lote.getRaza());
 
                 ps.executeUpdate();
                 conexion.commit();
@@ -66,20 +69,12 @@ public class LoteDAOjdbc implements LoteDAO{
     public List<Lote> listarLotes() throws SQLException {
         List<Lote> lista = new ArrayList<>();
 
-        String query = "SELECT nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual "
-                + "FROM lote ORDER BY nro_lote";
+        String query = "SELECT " + COLUMNAS + " FROM lote ORDER BY nro_lote";
 
         try (Connection connection = DatabaseConfig.getConnection(); PreparedStatement ps = connection.prepareStatement(query); ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                int nroLote = rs.getInt("nro_lote");
-                java.sql.Date sqlDate = rs.getDate("fecha_nacimiento");
-                LocalDate fechaNacimiento = (sqlDate != null) ? sqlDate.toLocalDate() : null;
-                int cantidadGallinasInicial = rs.getInt("cantidad_gallinas_inicial");
-                int cantGallinasActual = rs.getInt("cant_gallinas_actual");
-
-                Lote lote = new Lote(nroLote, fechaNacimiento, cantidadGallinasInicial, cantGallinasActual);
-                lista.add(lote);
+                lista.add(mapearLote(rs));
             }
         }
 
@@ -126,8 +121,7 @@ public class LoteDAOjdbc implements LoteDAO{
      */
     @Override
     public Optional<Lote> buscarPorNumero(int nroLote) throws SQLException {
-        String query = "SELECT nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual "
-                + "FROM lote WHERE nro_lote = ?";
+        String query = "SELECT " + COLUMNAS + " FROM lote WHERE nro_lote = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
@@ -155,8 +149,9 @@ public class LoteDAOjdbc implements LoteDAO{
         LocalDate fechaNacimiento = (sqlDate != null) ? sqlDate.toLocalDate() : null;
         int cantidadGallinasInicial = rs.getInt("cantidad_gallinas_inicial");
         int cantGallinasActual = rs.getInt("cant_gallinas_actual");
+        String raza = rs.getString("raza");
 
-        return new Lote(nroLote, fechaNacimiento, cantidadGallinasInicial, cantGallinasActual);
+        return new Lote(nroLote, fechaNacimiento, cantidadGallinasInicial, cantGallinasActual, raza);
     }
     
 }

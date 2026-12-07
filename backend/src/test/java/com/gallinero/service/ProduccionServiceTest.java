@@ -28,7 +28,7 @@ public class ProduccionServiceTest {
         produccionDAOStub = new ProduccionDAOStub();
         produccionService = new ProduccionService(loteDAOStub, produccionDAOStub);
 
-        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100);
+        Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
     }
 
@@ -223,7 +223,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void calcularPorcentajePosturaDiariaCalculaConDecimales() throws SQLException {
-        Lote lote = new Lote(2, LocalDate.of(2025, 1, 1), 100, 80);
+        Lote lote = new Lote(2, LocalDate.of(2025, 1, 1), 100, 80, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 10), 2, 75, "2.50"));
 
@@ -252,7 +252,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void calcularPorcentajePosturaDiariaLoteSinGallinasLanzaExcepcion() {
-        Lote loteSinGallinas = new Lote(3, LocalDate.of(2025, 1, 1), 100, 0);
+        Lote loteSinGallinas = new Lote(3, LocalDate.of(2025, 1, 1), 100, 0, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(loteSinGallinas);
 
         IllegalStateException excepcion = assertThrows(IllegalStateException.class, new org.junit.jupiter.api.function.Executable() {
@@ -266,7 +266,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void calcularPorcentajePosturaSemanalCalculaVentanaDeSieteDias() throws SQLException {
-        Lote lote = new Lote(4, LocalDate.of(2025, 1, 1), 100, 100);
+        Lote lote = new Lote(4, LocalDate.of(2025, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
 
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 10), 4, 80, "2.67"));
@@ -301,7 +301,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void calcularPorcentajePosturaSemanalLoteSinGallinasLanzaExcepcion() {
-        Lote loteSinGallinas = new Lote(5, LocalDate.of(2025, 1, 1), 100, 0);
+        Lote loteSinGallinas = new Lote(5, LocalDate.of(2025, 1, 1), 100, 0, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(loteSinGallinas);
 
         IllegalStateException excepcion = assertThrows(IllegalStateException.class, new org.junit.jupiter.api.function.Executable() {
@@ -315,7 +315,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void obtenerMayorYMenorProduccionNoMezclaLotes() throws SQLException {
-        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100);
+        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote2);
 
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 1), 1, 50, "1.67"));
@@ -338,7 +338,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void calcularTotalHuevosPeriodoNoMezclaLotesYRespetaRango() throws SQLException {
-        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100);
+        Lote lote2 = new Lote(2, LocalDate.of(2025, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote2);
 
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 1, 1), 1, 10, "0.33"));
@@ -355,7 +355,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaDiariaLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
-        Lote loteJoven = new Lote(10, LocalDate.of(2026, 1, 1), 100, 100);
+        Lote loteJoven = new Lote(10, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(loteJoven);
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 4, 1), 10, 20, "0.67"));
 
@@ -370,7 +370,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaDiariaEnCurvaDevuelveOptimo() throws SQLException {
-        Lote lote = new Lote(11, LocalDate.of(2025, 7, 1), 100, 100);
+        Lote lote = new Lote(11, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
         produccionDAOStub.agregarProduccion(crearProduccion(fecha, 11, 95, "3.17"));
@@ -386,7 +386,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaDiariaDentroDeCincoPorcientoDevuelveOptimo() throws SQLException {
-        Lote lote = new Lote(12, LocalDate.of(2025, 7, 1), 100, 100);
+        Lote lote = new Lote(12, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
         produccionDAOStub.agregarProduccion(crearProduccion(fecha, 12, 90, "3.00"));
@@ -399,7 +399,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaDiariaEntreCincoYDoceDevuelveAlerta() throws SQLException {
-        Lote lote = new Lote(13, LocalDate.of(2025, 7, 1), 100, 100);
+        Lote lote = new Lote(13, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
         produccionDAOStub.agregarProduccion(crearProduccion(fecha, 13, 85, "2.83"));
@@ -412,7 +412,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaDiariaConCaidaMayorADoceDevuelveCritico() throws SQLException {
-        Lote lote = new Lote(14, LocalDate.of(2025, 7, 1), 100, 100);
+        Lote lote = new Lote(14, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
         produccionDAOStub.agregarProduccion(crearProduccion(fecha, 14, 80, "2.67"));
@@ -425,7 +425,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaSemanalCalculaContraIdealSemanal() throws SQLException {
-        Lote lote = new Lote(15, LocalDate.of(2025, 7, 1), 100, 100);
+        Lote lote = new Lote(15, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(lote);
         LocalDate fechaFin = LocalDate.of(2026, 1, 6);
 
@@ -445,7 +445,7 @@ public class ProduccionServiceTest {
 
     @Test
     public void evaluarPosturaSemanalLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
-        Lote loteJoven = new Lote(16, LocalDate.of(2026, 1, 1), 100, 100);
+        Lote loteJoven = new Lote(16, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(loteJoven);
         produccionDAOStub.agregarProduccion(crearProduccion(LocalDate.of(2026, 4, 1), 16, 20, "0.67"));
 
@@ -475,6 +475,47 @@ public class ProduccionServiceTest {
             }
         });
         assertEquals("La fecha no puede ser anterior al nacimiento del lote.", excepcion.getMessage());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaRhodeIslandRedUsaCurvaPropia() throws SQLException {
+        Lote lote = new Lote(20, LocalDate.of(2025, 7, 1), 100, 100, "RHODE_ISLAND_RED");
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 20, 80, "2.67"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(20, fecha);
+
+        assertEquals(27, evaluacion.getSemanasDeVida());
+        assertEquals(80.0, evaluacion.getPosturaReal(), 0.0001);
+        assertEquals(80.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(0.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void evaluarPosturaDiariaLohmannBrownUsaCurvaPropia() throws SQLException {
+        Lote lote = new Lote(21, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
+        loteDAOStub.agregarLote(lote);
+        LocalDate fecha = LocalDate.of(2026, 1, 6);
+        produccionDAOStub.agregarProduccion(crearProduccion(fecha, 21, 80, "2.67"));
+
+        EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(21, fecha);
+
+        assertEquals(27, evaluacion.getSemanasDeVida());
+        assertEquals(80.0, evaluacion.getPosturaReal(), 0.0001);
+        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-15.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
+    }
+
+    @Test
+    public void obtenerPosturaIdealPorSemanaDistingueRaza() {
+        BigDecimal idealRhode = produccionService.obtenerPosturaIdealPorSemana(27, "RHODE_ISLAND_RED");
+        BigDecimal idealLohmann = produccionService.obtenerPosturaIdealPorSemana(27, "LOHMANN_BROWN");
+
+        assertEquals(new BigDecimal("80.00"), idealRhode);
+        assertEquals(new BigDecimal("95.00"), idealLohmann);
     }
 
     private Produccion crearProduccion(LocalDate fecha, int nroLote, int cantidadHuevos, String cantidadMaples) {
