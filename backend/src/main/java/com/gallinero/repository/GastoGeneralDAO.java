@@ -1,0 +1,51 @@
+package com.gallinero.repository;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import com.gallinero.model.GastoGeneral;
+
+/**
+* Interfaz de acceso a datos (DAO) para gestionar la persistencia de gastos operativos
+* y generales ({@link GastoGeneral}) en el establecimiento avícola.
+*/
+public interface GastoGeneralDAO {
+
+    /**
+     * Inserta un nuevo gasto general en la base de datos.
+     *
+     * @param gasto Objeto {@link GastoGeneral} con los datos del gasto a registrar.
+     * @throws SQLException Si ocurre un error de acceso o inserción en la base de datos.
+     */
+    void insertarGasto(GastoGeneral gasto)throws SQLException;
+
+    /**
+     * Busca un gasto general por su identificador único.
+     *
+     * @param idGasto Identificador único del gasto.
+     * @return Un {@link Optional} que contiene el {@link GastoGeneral} si existe, o vacío si no se encuentra.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    Optional<GastoGeneral> buscarPorId(int idGasto) throws SQLException;
+
+    /**
+     * Obtiene el listado completo de gastos generales registrados, ordenados cronológicamente
+     * desde el más reciente.
+     *
+     * @return Lista de todos los {@link GastoGeneral} registrados.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    List<GastoGeneral> listarTodos() throws SQLException;
+
+    /**
+     * Lista los gastos generales ocurridos dentro de un rango de fechas inclusivo.
+     *
+     * @param fechaDesde Fecha inicial del rango de consulta (inclusive).
+     * @param fechaHasta Fecha final del rango de consulta (inclusive).
+     * @return Lista de {@link GastoGeneral} registrados dentro del período indicado.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    List<GastoGeneral> listarPorRangoFechas(LocalDate desde, LocalDate hasta) throws SQLException;
+}
