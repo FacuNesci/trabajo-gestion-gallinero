@@ -82,7 +82,6 @@ CREATE TABLE IF NOT EXISTS gallinero.gasto_general (
 CREATE TABLE IF NOT EXISTS gallinero.pedido (
     id_pedido INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fecha_pedido DATE NOT NULL,
-    fecha_entrega DATE,
     cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples > 0),
     tipo_maple_pedido gallinero.tipo_maple NOT NULL,
     precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
