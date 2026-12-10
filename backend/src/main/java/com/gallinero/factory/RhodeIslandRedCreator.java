@@ -1,5 +1,13 @@
 package com.gallinero.factory;
 
-public class RhodeIslandRedCreator {
+import com.gallinero.strategy.CurvaPosturaStrategy;
+import com.gallinero.strategy.CurvaRhodeIslandRedStrategy;
+
+public class RhodeIslandRedCreator extends CurvaPosturaCreator{
+
+    @Override
+    public CurvaPosturaStrategy crearCurvaPostura() {
+        return new CurvaRhodeIslandRedStrategy();
+    }
     
 }
