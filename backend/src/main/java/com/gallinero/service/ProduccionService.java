@@ -1,5 +1,9 @@
 package com.gallinero.service;
 
+import com.gallinero.factory.CurvaPosturaCreator;
+import com.gallinero.strategy.CurvaPosturaStrategy;
+import com.gallinero.strategy.EvaluadorPosturaContext;
+
 import com.gallinero.model.EvaluacionPostura;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
@@ -19,8 +23,9 @@ import java.util.Optional;
  * <p>
  * Valida la coherencia de las cargas diarias por lote (tanto de huevos totales
  * como de maples clasificados por tamaño), calcula los porcentajes de postura
- * diaria y semanal en función de la población activa de cada camada y expone
- * consultas de totales, evaluaciones contra la curva ideal y récords históricos.
+ * diaria y semanal en función de la población activa de cada camada y evalúa
+ * el rendimiento contra la curva esperada de cada raza delegando en los patrones
+ * Factory Method ({@link CurvaPosturaCreator}) y Strategy ({@link EvaluadorPosturaContext}).
  * </p>
  */
 public class ProduccionService {
@@ -245,77 +250,22 @@ public class ProduccionService {
     }
 
     /**
-     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas y su raza.
+     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas y su raza,
+     * resolviendo la estrategia de curva correspondiente mediante {@link CurvaPosturaCreator}.
      *
-     * @param semanasDeVida Semanas de vida cumplidas por el lote.
-     * @param raza          Raza del lote evaluado.
+     * @param semanasDeVida Semanas de vida cumplidas por el lote (debe ser mayor o igual a 0).
+     * @param raza          Raza del lote evaluado (ej. {@code "LOHMANN_BROWN"} o {@code "RHODE_ISLAND_RED"}).
      * @return Porcentaje de postura ideal esperado.
-     * @throws IllegalArgumentException Si la raza es nula, vacía o no está soportada.
+     * @throws IllegalArgumentException Si {@code semanasDeVida} es negativo, o si la raza es nula, vacía o no está soportada.
      */
     public BigDecimal obtenerPosturaIdealPorSemana(long semanasDeVida, String raza) {
-        if (raza == null || raza.trim().isEmpty()) {
-            throw new IllegalArgumentException("La raza del lote es obligatoria.");
+        if (semanasDeVida < 0) {
+            throw new IllegalArgumentException("Las semanas de vida no pueden ser negativas.");
         }
-        if ("LOHMANN_BROWN".equals(raza)) {
-            return obtenerPosturaIdealLohmannBrown(semanasDeVida);
-        }
-        if ("RHODE_ISLAND_RED".equals(raza)) {
-            return obtenerPosturaIdealRhodeIslandRed(semanasDeVida);
-        }
-        throw new IllegalArgumentException("La raza del lote no es válida: " + raza);
-    }
-
-    private BigDecimal obtenerPosturaIdealLohmannBrown(long semanasDeVida) {
-        if (semanasDeVida < 18) {
-            return BigDecimal.ZERO;
-        }
-        if (semanasDeVida <= 19) {
-            return new BigDecimal("30.00");
-        }
-        if (semanasDeVida <= 21) {
-            return new BigDecimal("75.00");
-        }
-        if (semanasDeVida <= 24) {
-            return new BigDecimal("92.00");
-        }
-        if (semanasDeVida <= 35) {
-            return new BigDecimal("95.00");
-        }
-        if (semanasDeVida <= 50) {
-            return new BigDecimal("90.00");
-        }
-        if (semanasDeVida <= 65) {
-            return new BigDecimal("84.00");
-        }
-        if (semanasDeVida <= 80) {
-            return new BigDecimal("78.00");
-        }
-        return new BigDecimal("70.00");
-    }
-
-    private BigDecimal obtenerPosturaIdealRhodeIslandRed(long semanasDeVida) {
-        if (semanasDeVida < 20) {
-            return BigDecimal.ZERO;
-        }
-        if (semanasDeVida <= 22) {
-            return new BigDecimal("35.00");
-        }
-        if (semanasDeVida <= 25) {
-            return new BigDecimal("65.00");
-        }
-        if (semanasDeVida <= 36) {
-            return new BigDecimal("80.00");
-        }
-        if (semanasDeVida <= 50) {
-            return new BigDecimal("75.00");
-        }
-        if (semanasDeVida <= 65) {
-            return new BigDecimal("70.00");
-        }
-        if (semanasDeVida <= 80) {
-            return new BigDecimal("65.00");
-        }
-        return new BigDecimal("60.00");
+        CurvaPosturaCreator creator = CurvaPosturaCreator.obtenerCreator(raza);
+        CurvaPosturaStrategy strategy = creator.crearCurvaPostura();
+        EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
+        return contexto.obtenerPorcentajeEsperado((int) semanasDeVida);
     }
 
     /**
