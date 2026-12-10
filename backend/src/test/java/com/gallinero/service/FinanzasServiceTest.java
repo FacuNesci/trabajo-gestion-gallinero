@@ -1,0 +1,289 @@
+package com.gallinero.service;
+
+import com.gallinero.model.CompraAlimento;
+import com.gallinero.model.GastoGeneral;
+import com.gallinero.model.Pedido;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class FinanzasServiceTest {
+
+    private CompraAlimentoDAOStub compraAlimentoDAOStub;
+    private GastoGeneralDAOStub gastoGeneralDAOStub;
+    private PedidoDAOStub pedidoDAOStub;
+    private FinanzasService finanzasService;
+
+    @BeforeEach
+    public void setUp() {
+        compraAlimentoDAOStub = new CompraAlimentoDAOStub();
+        gastoGeneralDAOStub = new GastoGeneralDAOStub();
+        pedidoDAOStub = new PedidoDAOStub();
+        finanzasService = new FinanzasService(compraAlimentoDAOStub, gastoGeneralDAOStub, pedidoDAOStub);
+    }
+
+    @Test
+    public void registrarCompraAlimentoValidaGuardaRegistro() throws SQLException {
+        CompraAlimento compra = new CompraAlimento(LocalDate.of(2026, 1, 10), "Ponedora", 10, new BigDecimal("1500.00"), "Proveedor");
+
+        finanzasService.registrarCompraAlimento(compra);
+
+        List<CompraAlimento> compras = compraAlimentoDAOStub.listarTodas();
+        assertEquals(1, compras.size());
+        assertEquals("Ponedora", compras.get(0).getTipoAlimento());
+        assertEquals(10, compras.get(0).getCantidadBolsas());
+    }
+
+    @Test
+    public void registrarCompraAlimentoNulaLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarCompraAlimento(null);
+            }
+        });
+        assertEquals("La compra no puede ser nula", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarCompraAlimentoConDatosInvalidosLanzaExcepcion() {
+        CompraAlimento sinFecha = new CompraAlimento(null, "Ponedora", 1, new BigDecimal("100.00"), "P");
+        CompraAlimento sinTipo = new CompraAlimento(LocalDate.of(2026, 1, 1), " ", 1, new BigDecimal("100.00"), "P");
+        CompraAlimento bolsasCero = new CompraAlimento(LocalDate.of(2026, 1, 1), "Ponedora", 0, new BigDecimal("100.00"), "P");
+        CompraAlimento precioNegativo = new CompraAlimento(LocalDate.of(2026, 1, 1), "Ponedora", 1, new BigDecimal("-1.00"), "P");
+
+        IllegalArgumentException exFecha = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarCompraAlimento(sinFecha);
+            }
+        });
+        IllegalArgumentException exTipo = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarCompraAlimento(sinTipo);
+            }
+        });
+        IllegalArgumentException exBolsas = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarCompraAlimento(bolsasCero);
+            }
+        });
+        IllegalArgumentException exPrecio = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarCompraAlimento(precioNegativo);
+            }
+        });
+
+        assertEquals("La fecha no puede ser nula", exFecha.getMessage());
+        assertEquals("El tipo de alimento no puede ser nulo", exTipo.getMessage());
+        assertEquals("La cantidad de bolsas deben ser mayores a cero", exBolsas.getMessage());
+        assertEquals("El precio por bolsa no puede ser nulo ni negativo", exPrecio.getMessage());
+    }
+
+    @Test
+    public void listarComprasAlimentoPorRangoValidaFechas() throws SQLException {
+        compraAlimentoDAOStub.agregarCompra(new CompraAlimento(1, LocalDate.of(2026, 1, 1), "Ponedora", 1, new BigDecimal("100"), "P"));
+        compraAlimentoDAOStub.agregarCompra(new CompraAlimento(2, LocalDate.of(2026, 1, 10), "Ponedora", 2, new BigDecimal("100"), "P"));
+        compraAlimentoDAOStub.agregarCompra(new CompraAlimento(3, LocalDate.of(2026, 2, 1), "Ponedora", 3, new BigDecimal("100"), "P"));
+
+        List<CompraAlimento> resultado = finanzasService.listarComprasAlimentoPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+
+        assertEquals(2, resultado.size());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.listarComprasAlimentoPorRango(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1));
+            }
+        });
+        assertEquals("La fecha desde no puede ser posterior a la fecha hasta.", ex.getMessage());
+    }
+
+    @Test
+    public void registrarGastoGeneralValidoGuardaRegistro() throws SQLException {
+        GastoGeneral gasto = new GastoGeneral(LocalDate.of(2026, 1, 5), "Electricidad", new BigDecimal("5000.00"));
+
+        finanzasService.registrarGastoGeneral(gasto);
+
+        List<GastoGeneral> gastos = gastoGeneralDAOStub.listarTodos();
+        assertEquals(1, gastos.size());
+        assertEquals("Electricidad", gastos.get(0).getDescripcion());
+    }
+
+    @Test
+    public void registrarGastoGeneralConDatosInvalidosLanzaExcepcion() {
+        GastoGeneral nulo = null;
+        GastoGeneral sinFecha = new GastoGeneral(null, "Luz", new BigDecimal("10.00"));
+        GastoGeneral sinDescripcion = new GastoGeneral(LocalDate.of(2026, 1, 1), " ", new BigDecimal("10.00"));
+        GastoGeneral montoCero = new GastoGeneral(LocalDate.of(2026, 1, 1), "Luz", new BigDecimal("0.00"));
+
+        IllegalArgumentException exNulo = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarGastoGeneral(nulo);
+            }
+        });
+        IllegalArgumentException exFecha = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarGastoGeneral(sinFecha);
+            }
+        });
+        IllegalArgumentException exDesc = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarGastoGeneral(sinDescripcion);
+            }
+        });
+        IllegalArgumentException exMonto = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarGastoGeneral(montoCero);
+            }
+        });
+
+        assertEquals("El gasto no puede ser nulo", exNulo.getMessage());
+        assertEquals("La fecha no puede ser nula", exFecha.getMessage());
+        assertEquals("La descripcion no puede ser nula", exDesc.getMessage());
+        assertEquals("El monto no puede ser nulo y debe ser mayor a cero", exMonto.getMessage());
+    }
+
+    @Test
+    public void registrarPedidoValidoNormalizaTipoYGuarda() throws SQLException {
+        Pedido pedido = new Pedido(LocalDate.of(2026, 1, 10), new BigDecimal("10.00"), "GRANDE", new BigDecimal("2500.00"), "Cliente", false);
+
+        finanzasService.registrarPedido(pedido);
+
+        List<Pedido> pedidos = pedidoDAOStub.listarTodos();
+        assertEquals(1, pedidos.size());
+        assertEquals("grande", pedidos.get(0).getTipoMaplePedido());
+        assertFalse(pedidos.get(0).isVendido());
+    }
+
+    @Test
+    public void registrarPedidoConDatosInvalidosLanzaExcepcion() {
+        Pedido sinFecha = new Pedido(null, new BigDecimal("1"), "grande", new BigDecimal("100"), "C", false);
+        Pedido cantidadCero = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("0"), "grande", new BigDecimal("100"), "C", false);
+        Pedido precioNegativo = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("-1"), "C", false);
+        Pedido tipoInvalido = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "gigante", new BigDecimal("100"), "C", false);
+
+        IllegalArgumentException exFecha = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarPedido(sinFecha);
+            }
+        });
+        IllegalArgumentException exCantidad = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarPedido(cantidadCero);
+            }
+        });
+        IllegalArgumentException exPrecio = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarPedido(precioNegativo);
+            }
+        });
+        IllegalArgumentException exTipo = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarPedido(tipoInvalido);
+            }
+        });
+
+        assertEquals("La fecha del pedido es obligatoria", exFecha.getMessage());
+        assertEquals("La cantidad de maples debe ser mayor a cero", exCantidad.getMessage());
+        assertEquals("El precio por maple no puede ser nulo ni negativo", exPrecio.getMessage());
+        assertEquals("Tipo de maple inválido. Valores permitidos: prepostura, medianito, mediano, grande, extra, jumbo", exTipo.getMessage());
+    }
+
+    @Test
+    public void confirmarVentaPedidoMarcaComoVendido() throws SQLException {
+        pedidoDAOStub.agregarPedido(new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", false));
+
+        finanzasService.confirmarVentaPedido(1);
+
+        assertTrue(pedidoDAOStub.buscarPorId(1).get().isVendido());
+    }
+
+    @Test
+    public void confirmarVentaPedidoConCasosInvalidosLanzaExcepcion() throws SQLException {
+        pedidoDAOStub.agregarPedido(new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", true));
+
+        IllegalArgumentException exId = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.confirmarVentaPedido(0);
+            }
+        });
+        IllegalArgumentException exNoExiste = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.confirmarVentaPedido(99);
+            }
+        });
+        IllegalStateException exYaVendido = assertThrows(IllegalStateException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.confirmarVentaPedido(1);
+            }
+        });
+
+        assertEquals("El identificador del pedido debe ser mayor a cero", exId.getMessage());
+        assertEquals("No existe un pedido registrado con el ID: 99", exNoExiste.getMessage());
+        assertEquals("El pedido con ID 1 ya se encuentra marcado como vendido", exYaVendido.getMessage());
+    }
+
+    @Test
+    public void listadosDePedidosFiltranCorrectamente() throws SQLException {
+        pedidoDAOStub.agregarPedido(new Pedido(1, LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "A", false));
+        pedidoDAOStub.agregarPedido(new Pedido(2, LocalDate.of(2026, 1, 15), new BigDecimal("1"), "grande", new BigDecimal("100"), "B", true));
+        pedidoDAOStub.agregarPedido(new Pedido(3, LocalDate.of(2026, 2, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "C", false));
+
+        List<Pedido> pendientes = finanzasService.listarPedidosPendientes();
+        List<Pedido> vendidos = finanzasService.listarPedidosVendidos();
+        List<Pedido> porRango = finanzasService.listarPedidosPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+
+        assertEquals(2, pendientes.size());
+        assertEquals(1, vendidos.size());
+        assertEquals(2, porRango.size());
+    }
+
+    @Test
+    public void calculosDeEgresosIngresosYBalanceSonCorrectos() throws SQLException {
+        compraAlimentoDAOStub.agregarCompra(new CompraAlimento(1, LocalDate.of(2026, 1, 5), "Ponedora", 2, new BigDecimal("1000.00"), "P"));
+        compraAlimentoDAOStub.agregarCompra(new CompraAlimento(2, LocalDate.of(2026, 2, 5), "Ponedora", 1, new BigDecimal("500.00"), "P"));
+
+        gastoGeneralDAOStub.agregarGasto(new GastoGeneral(1, LocalDate.of(2026, 1, 6), "Luz", new BigDecimal("300.00")));
+        gastoGeneralDAOStub.agregarGasto(new GastoGeneral(2, LocalDate.of(2026, 2, 6), "Agua", new BigDecimal("100.00")));
+
+        pedidoDAOStub.agregarPedido(new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2.00"), "grande", new BigDecimal("1000.00"), "A", true));
+        pedidoDAOStub.agregarPedido(new Pedido(2, LocalDate.of(2026, 1, 11), new BigDecimal("5.00"), "grande", new BigDecimal("1000.00"), "B", false));
+        pedidoDAOStub.agregarPedido(new Pedido(3, LocalDate.of(2026, 2, 10), new BigDecimal("1.00"), "grande", new BigDecimal("800.00"), "C", true));
+
+        assertEquals(new BigDecimal("2500.00"), finanzasService.calcularTotalEgresosAlimento());
+        assertEquals(new BigDecimal("2000.00"), finanzasService.calcularEgresosAlimentoPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(75, finanzasService.calcularTotalKilogramosAlimento());
+        assertEquals(50, finanzasService.calcularKilogramosAlimentoPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(new BigDecimal("400.00"), finanzasService.calcularTotalGastosGenerales());
+        assertEquals(new BigDecimal("300.00"), finanzasService.calcularGastosGeneralesPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(new BigDecimal("2900.00"), finanzasService.calcularTotalEgresos());
+        assertEquals(new BigDecimal("2300.00"), finanzasService.calcularEgresosPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(0, new BigDecimal("2800.00").compareTo(finanzasService.calcularTotalIngresosVentas()));
+        assertEquals(0, new BigDecimal("2000.00").compareTo(finanzasService.calcularIngresosVentasPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))));
+        assertEquals(0, new BigDecimal("-100.00").compareTo(finanzasService.calcularBalanceNetoHistorico()));
+        assertEquals(0, new BigDecimal("-300.00").compareTo(finanzasService.calcularBalanceNetoPorRango(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))));
+    }
+}
