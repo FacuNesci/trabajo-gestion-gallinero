@@ -77,7 +77,7 @@ public class FinanzasService {
             throw new IllegalArgumentException("La cantidad de bolsas deben ser mayores a cero");
         }
         if(compra.getPrecioPorBolsa() == null || compra.getPrecioPorBolsa().compareTo(BigDecimal.ZERO) < 0){
-            throw new IllegalArgumentException("El precio de la bolsa no puede ser nulo y deber ser mayor que cero");
+            throw new IllegalArgumentException("El precio por bolsa no puede ser nulo ni negativo");
         }
 
         compraAlimentoDAO.insertarCompra(compra);
@@ -214,7 +214,10 @@ public class FinanzasService {
             throw new IllegalStateException("El pedido con ID " + idPedido + " ya se encuentra marcado como vendido");
         }
 
-        pedidoDAO.marcarComoVendido(idPedido);
+        boolean actualizado = pedidoDAO.marcarComoVendido(idPedido);
+        if (!actualizado) {
+            throw new IllegalStateException("No se pudo confirmar la venta del pedido con ID: " + idPedido);
+        }
     }
 
     /**
