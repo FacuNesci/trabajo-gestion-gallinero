@@ -18,7 +18,6 @@ public class CurvaRhodeIslandRedStrategy implements CurvaPosturaStrategy {
     private static final BigDecimal PORCENTAJE_MEDIA = new BigDecimal("70.00");
     private static final BigDecimal PORCENTAJE_TARDIA = new BigDecimal("65.00");
     private static final BigDecimal PORCENTAJE_FINAL = new BigDecimal("60.00");
-    private static final BigDecimal UMBRAL_MINIMO = new BigDecimal("0.90");
 
     /**
      * Calcula el porcentaje de postura diario esperado para un lote Rhode Island Red
@@ -82,11 +81,17 @@ public class CurvaRhodeIslandRedStrategy implements CurvaPosturaStrategy {
         if (huevosRecolectados < 0) {
             throw new IllegalArgumentException("Los huevos recolectados no pueden ser negativos");
         }
-        int huevosEsperados = calcularHuevosEsperados(cantidadGallinas, semanasVida);
-        if (huevosEsperados == 0) {
+        if (cantidadGallinas < 0) {
+            throw new IllegalArgumentException("La cantidad de gallinas no puede ser negativa");
+        }
+        BigDecimal posturaIdeal = obtenerPorcentajeEsperado(semanasVida);
+        if (cantidadGallinas == 0 || posturaIdeal.compareTo(BigDecimal.ZERO) <= 0) {
             return false;
         }
-        BigDecimal umbral = BigDecimal.valueOf(huevosEsperados).multiply(UMBRAL_MINIMO);
-        return BigDecimal.valueOf(huevosRecolectados).compareTo(umbral) < 0;
+        BigDecimal posturaReal = BigDecimal.valueOf(huevosRecolectados)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(cantidadGallinas), 2, RoundingMode.HALF_UP);
+        BigDecimal diferencia = posturaReal.subtract(posturaIdeal);
+        return diferencia.compareTo(new BigDecimal("-5.00")) < 0;
     }
 }

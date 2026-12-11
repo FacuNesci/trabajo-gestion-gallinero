@@ -518,6 +518,26 @@ public class ProduccionServiceTest {
         assertEquals(new BigDecimal("95.00"), idealLohmann);
     }
 
+    @Test
+    public void evaluarPosturaDiariaRhodeIslandSemanas18y19SinPosturaEsperada() throws SQLException {
+        Lote lote = new Lote(30, LocalDate.of(2026, 1, 1), 100, 100, "RHODE_ISLAND_RED");
+        loteDAOStub.agregarLote(lote);
+        LocalDate fechaSemana18 = LocalDate.of(2026, 5, 7);
+        LocalDate fechaSemana19 = LocalDate.of(2026, 5, 14);
+        produccionDAOStub.agregarProduccion(crearProduccion(fechaSemana18, 30, 10, "0.33"));
+        produccionDAOStub.agregarProduccion(crearProduccion(fechaSemana19, 30, 10, "0.33"));
+
+        EvaluacionPostura evaluacion18 = produccionService.evaluarPosturaDiaria(30, fechaSemana18);
+        EvaluacionPostura evaluacion19 = produccionService.evaluarPosturaDiaria(30, fechaSemana19);
+
+        assertEquals(18, evaluacion18.getSemanasDeVida());
+        assertEquals(0.0, evaluacion18.getPosturaIdeal(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion18.getEstado());
+        assertEquals(19, evaluacion19.getSemanasDeVida());
+        assertEquals(0.0, evaluacion19.getPosturaIdeal(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion19.getEstado());
+    }
+
     private Produccion crearProduccion(LocalDate fecha, int nroLote, int cantidadHuevos, String cantidadMaples) {
         return new Produccion(
                 fecha,

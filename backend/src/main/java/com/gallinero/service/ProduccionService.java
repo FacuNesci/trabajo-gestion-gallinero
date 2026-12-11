@@ -1,12 +1,13 @@
 package com.gallinero.service;
 
-import com.gallinero.factory.CurvaPosturaCreator;
+import com.gallinero.factory.CurvaPosturaFactory;
 import com.gallinero.strategy.CurvaPosturaStrategy;
 import com.gallinero.strategy.EvaluadorPosturaContext;
 
 import com.gallinero.model.EvaluacionPostura;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
+import com.gallinero.observer.MonitorPosturaSujeto;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.ProduccionDAO;
 
@@ -25,23 +26,36 @@ import java.util.Optional;
  * como de maples clasificados por tamaño), calcula los porcentajes de postura
  * diaria y semanal en función de la población activa de cada camada y evalúa
  * el rendimiento contra la curva esperada de cada raza delegando en los patrones
- * Factory Method ({@link CurvaPosturaCreator}) y Strategy ({@link EvaluadorPosturaContext}).
+ * {@link CurvaPosturaFactory} y Strategy ({@link EvaluadorPosturaContext}).
  * </p>
  */
 public class ProduccionService {
 
     private final LoteDAO loteDAO;
     private final ProduccionDAO produccionDAO;
+    private final MonitorPosturaSujeto monitorPostura;
 
     /**
-     * Construye el servicio inyectando sus dependencias de acceso a datos.
+     * Construye el servicio inyectando sus dependencias de acceso a datos y un monitor de postura por defecto.
      *
      * @param loteDAO       Implementación de {@link LoteDAO} para consultar lotes y poblaciones.
      * @param produccionDAO Implementación de {@link ProduccionDAO} para persistir y consultar recolecciones.
      */
     public ProduccionService(LoteDAO loteDAO, ProduccionDAO produccionDAO) {
+        this(loteDAO, produccionDAO, new MonitorPosturaSujeto());
+    }
+
+    /**
+     * Construye el servicio inyectando sus dependencias de acceso a datos y el sujeto observable de monitoreo.
+     *
+     * @param loteDAO        Implementación de {@link LoteDAO} para consultar lotes y poblaciones.
+     * @param produccionDAO  Implementación de {@link ProduccionDAO} para persistir y consultar recolecciones.
+     * @param monitorPostura Sujeto observable que notificará alertas ante caídas de postura.
+     */
+    public ProduccionService(LoteDAO loteDAO, ProduccionDAO produccionDAO, MonitorPosturaSujeto monitorPostura) {
         this.loteDAO = Objects.requireNonNull(loteDAO, "loteDAO no puede ser nulo");
         this.produccionDAO = Objects.requireNonNull(produccionDAO, "produccionDAO no puede ser nulo");
+        this.monitorPostura = Objects.requireNonNull(monitorPostura, "monitorPostura no puede ser nulo");
     }
 
     /**
@@ -118,6 +132,21 @@ public class ProduccionService {
         }
 
         produccionDAO.insertarProduccion(produccion);
+        if (lote.getCantGallinasActual() > 0) {
+            EvaluacionPostura evaluacion = evaluarPosturaDiaria(produccion.getNroLote(), fecha);
+            if (evaluacion.getEstado() == EvaluacionPostura.EstadoPostura.ALERTA || evaluacion.getEstado() == EvaluacionPostura.EstadoPostura.CRITICO) {
+                monitorPostura.registrarAlertaPostura(evaluacion);
+            }
+        }
+    }
+
+    /**
+     * Devuelve el monitor de postura utilizado por el servicio para notificar alertas.
+     *
+     * @return Sujeto observable de monitoreo de postura.
+     */
+    public MonitorPosturaSujeto getMonitorPostura() {
+        return monitorPostura;
     }
 
     /**
@@ -170,31 +199,13 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public EvaluacionPostura evaluarPosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
-        if (fecha == null) {
-            throw new IllegalArgumentException("La fecha no puede ser nula.");
-        }
-
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
-        if (loteOpcional.isEmpty()) {
-            throw new IllegalArgumentException("El número de lote debe existir.");
-        }
-
-        Lote lote = loteOpcional.get();
-        if (lote.getCantGallinasActual() <= 0) {
-            throw new IllegalStateException("El lote no tiene gallinas activas.");
-        }
-
-        if (fecha.isBefore(lote.getFechaNacimiento())) {
-            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote.");
-        }
+        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fecha);
-        BigDecimal posturaReal = BigDecimal.valueOf(calcularPorcentajePosturaDiaria(nroLote, fecha));
-        BigDecimal posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida, lote.getRaza());
-        BigDecimal diferencia = posturaReal.subtract(posturaIdeal);
-        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia.doubleValue());
-
-        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal.doubleValue(), posturaIdeal.doubleValue(), diferencia.doubleValue(), estado);
+        double posturaReal = calcularPorcentajePosturaDiaria(nroLote, fecha);
+        CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(lote.getRaza());
+        EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
+        return contexto.evaluarPorcentaje(nroLote, (int) semanasDeVida, posturaReal);
     }
 
     /**
@@ -209,31 +220,13 @@ public class ProduccionService {
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
     public EvaluacionPostura evaluarPosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
-        if (fechaFinSemana == null) {
-            throw new IllegalArgumentException("La fecha no puede ser nula.");
-        }
-
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
-        if (loteOpcional.isEmpty()) {
-            throw new IllegalArgumentException("El número de lote debe existir.");
-        }
-
-        Lote lote = loteOpcional.get();
-        if (lote.getCantGallinasActual() <= 0) {
-            throw new IllegalStateException("El lote no tiene gallinas activas.");
-        }
-
-        if (fechaFinSemana.isBefore(lote.getFechaNacimiento())) {
-            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote.");
-        }
+        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaFinSemana);
-        BigDecimal posturaReal = BigDecimal.valueOf(calcularPorcentajePosturaSemanal(nroLote, fechaFinSemana));
-        BigDecimal posturaIdeal = obtenerPosturaIdealPorSemana(semanasDeVida, lote.getRaza());
-        BigDecimal diferencia = posturaReal.subtract(posturaIdeal);
-        EvaluacionPostura.EstadoPostura estado = clasificarEstadoPostura(semanasDeVida, diferencia.doubleValue());
-
-        return new EvaluacionPostura(nroLote, semanasDeVida, posturaReal.doubleValue(), posturaIdeal.doubleValue(), diferencia.doubleValue(), estado);
+        double posturaReal = calcularPorcentajePosturaSemanal(nroLote, fechaFinSemana);
+        CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(lote.getRaza());
+        EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
+        return contexto.evaluarPorcentaje(nroLote, (int) semanasDeVida, posturaReal);
     }
 
     /**
@@ -251,7 +244,7 @@ public class ProduccionService {
 
     /**
      * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas y su raza,
-     * resolviendo la estrategia de curva correspondiente mediante {@link CurvaPosturaCreator}.
+     * resolviendo la estrategia de curva correspondiente mediante {@link CurvaPosturaFactory}.
      *
      * @param semanasDeVida Semanas de vida cumplidas por el lote (debe ser mayor o igual a 0).
      * @param raza          Raza del lote evaluado (ej. {@code "LOHMANN_BROWN"} o {@code "RHODE_ISLAND_RED"}).
@@ -262,8 +255,7 @@ public class ProduccionService {
         if (semanasDeVida < 0) {
             throw new IllegalArgumentException("Las semanas de vida no pueden ser negativas.");
         }
-        CurvaPosturaCreator creator = CurvaPosturaCreator.obtenerCreator(raza);
-        CurvaPosturaStrategy strategy = creator.crearCurvaPostura();
+        CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(raza);
         EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
         return contexto.obtenerPorcentajeEsperado((int) semanasDeVida);
     }
@@ -347,19 +339,6 @@ public class ProduccionService {
         }
 
         return (totalHuevos * 100.0) / ((double) lote.getCantGallinasActual() * registros.size());
-    }
-
-    private EvaluacionPostura.EstadoPostura clasificarEstadoPostura(long semanasDeVida, double diferencia) {
-        if (semanasDeVida < 18) {
-            return EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA;
-        }
-        if (diferencia >= -5.0) {
-            return EvaluacionPostura.EstadoPostura.OPTIMO;
-        }
-        if (diferencia >= -12.0) {
-            return EvaluacionPostura.EstadoPostura.ALERTA;
-        }
-        return EvaluacionPostura.EstadoPostura.CRITICO;
     }
 
     private boolean esMapleInvalido(BigDecimal cantidad) {

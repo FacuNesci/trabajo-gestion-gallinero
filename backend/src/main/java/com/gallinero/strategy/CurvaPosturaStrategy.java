@@ -31,13 +31,16 @@ public interface CurvaPosturaStrategy {
 
     /**
      * Evalúa si la producción diaria registrada presenta una caída anormal respecto
-     * a lo esperado por la curva de la raza (umbral: por debajo del 90% de lo esperado).
+     * a lo esperado por la curva de la raza.
+     *
+     * <p>Se considera baja cuando la postura real queda más de 5 puntos porcentuales
+     * por debajo de la postura ideal (estado ALERTA o CRITICO) y existe postura esperada.</p>
      *
      * @param huevosRecolectados Cantidad real de huevos recolectados en la jornada.
      * @param cantidadGallinas   Cantidad de aves activas en el lote.
      * @param semanasVida        Edad del lote en semanas.
      * @return {@code true} si la producción real está por debajo del umbral aceptable;
-     *         {@code false} si cumple o si el esperado es cero.
+     *         {@code false} si cumple o si no hay postura esperada.
      * @throws IllegalArgumentException Si alguno de los parámetros es negativo.
      */
     boolean esProduccionBaja(int huevosRecolectados, int cantidadGallinas, int semanasVida);
