@@ -42,28 +42,54 @@ public class LoteService {
      * @throws SQLException             Si ocurre un error de persistencia.
      */
     public void registrarLote(Lote lote) throws SQLException{
-        if(lote == null) throw new IllegalArgumentException("El lote no puede ser nulo");
-        
-        if(lote.getNroLote() <= 0) throw new IllegalArgumentException("El nro_lote debe ser mayor a 0");
-        
-        if(lote.getFechaNacimiento() == null) throw new IllegalArgumentException("La fecha del lote es obligatoria");
-        
-        if (lote.getFechaNacimiento().isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha de nacimiento no puede ser futura");
-        
-        if(lote.getCantidadGallinasInicial() <= 0) throw new IllegalArgumentException("La cantidad de gallinas iniciales debe ser mayor a 0");
-
-        if(lote.getCantGallinasActual() < 0 || lote.getCantGallinasActual() > lote.getCantidadGallinasInicial()) throw new IllegalArgumentException(
-                                                                                                        "La cantidad actual de gallinas debe estar entre 0 y la cantidad inicial ("
-                                                                                                        + lote.getCantidadGallinasInicial() + ").");
-
-        if(lote.getRaza() == null || lote.getRaza().trim().isEmpty()) throw new IllegalArgumentException("La raza del lote es obligatoria");
-
-        if(!esRazaValida(lote.getRaza())) throw new IllegalArgumentException("La raza del lote no es válida. Valores permitidos: RHODE_ISLAND_RED, LOHMANN_BROWN");
+        validarDatosLote(lote);
 
         if(loteDAO.buscarPorNumero(lote.getNroLote()).isPresent()) throw new IllegalArgumentException("Ya existe un lote registrado con el número " + lote.getNroLote() + ".");
 
         loteDAO.insertarLote(lote);
     }
+
+    /**
+     * Valida los datos obligatorios y las reglas de negocio comunes de un lote.
+     *
+     * @param lote Entidad {@link Lote} a validar.
+     * @throws IllegalArgumentException Si el lote es nulo o alguno de sus datos es inválido.
+     */
+    private void validarDatosLote(Lote lote) {
+        if(lote == null) throw new IllegalArgumentException("El lote no puede ser nulo");
+
+        if(lote.getNroLote() <= 0) throw new IllegalArgumentException("El nro_lote debe ser mayor a 0");
+
+        if(lote.getFechaNacimiento() == null) throw new IllegalArgumentException("La fecha del lote es obligatoria");
+
+        if (lote.getFechaNacimiento().isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha de nacimiento no puede ser futura");
+
+        if(lote.getCantidadGallinasInicial() <= 0) throw new IllegalArgumentException("La cantidad de gallinas iniciales debe ser mayor a 0");
+
+        if(lote.getCantGallinasActual() < 0 || lote.getCantGallinasActual() > lote.getCantidadGallinasInicial()) throw new IllegalArgumentException(
+                                                                                                         "La cantidad actual de gallinas debe estar entre 0 y la cantidad inicial ("
+                                                                                                         + lote.getCantidadGallinasInicial() + ").");
+
+        if(lote.getRaza() == null || lote.getRaza().trim().isEmpty()) throw new IllegalArgumentException("La raza del lote es obligatoria");
+
+        if(!esRazaValida(lote.getRaza())) throw new IllegalArgumentException("La raza del lote no es válida. Valores permitidos: RHODE_ISLAND_RED, LOHMANN_BROWN");
+    }
+
+    /**
+     * Valida y actualiza un lote existente.
+     *
+     * @param lote Entidad {@link Lote} con los datos actualizados a persistir.
+     * @throws IllegalArgumentException Si los datos son inválidos o el lote no existe.
+     * @throws SQLException             Si ocurre un error de persistencia.
+     */
+    public void actualizarLote(Lote lote) throws SQLException{
+        validarDatosLote(lote);
+
+        if(loteDAO.buscarPorNumero(lote.getNroLote()).isEmpty()) throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote() + ".");
+
+        loteDAO.actualizarLote(lote);
+    }
+
 
     /**
      * Verifica si la raza indicada corresponde a una raza soportada por el sistema.

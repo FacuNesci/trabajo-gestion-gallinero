@@ -51,6 +51,21 @@ public class LoteDAOStub implements LoteDAO {
         }
     }
 
+    @Override
+    public void actualizarLote(Lote lote) throws SQLException {
+        for (int i = 0; i < lotes.size(); i++) {
+            Lote loteGuardado = lotes.get(i);
+            if (loteGuardado.getNroLote() == lote.getNroLote()) {
+                loteGuardado.setFechaNacimiento(lote.getFechaNacimiento());
+                loteGuardado.setCantidadGallinasInicial(lote.getCantidadGallinasInicial());
+                loteGuardado.setCantGallinasActual(lote.getCantGallinasActual());
+                loteGuardado.setRaza(lote.getRaza());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote());
+    }
+
     public void agregarLote(Lote lote) {
         lotes.add(copiarLote(lote));
     }

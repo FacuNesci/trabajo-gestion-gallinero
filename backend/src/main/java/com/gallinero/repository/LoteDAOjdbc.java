@@ -116,6 +116,40 @@ public class LoteDAOjdbc implements LoteDAO{
     /**
      * {@inheritDoc}
      * <p>
+     * Actualiza fecha de nacimiento, cantidades y raza del lote dentro de una
+     * transacción. Si no existe el número de lote, revierte la transacción y
+     * lanza una {@link IllegalArgumentException}.
+     * </p>
+     */
+    @Override
+    public void actualizarLote(Lote lote) throws SQLException {
+        String update = "UPDATE lote SET fecha_nacimiento = ?, cantidad_gallinas_inicial = ?, cant_gallinas_actual = ?, raza = ? WHERE nro_lote = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(update)) {
+                ps.setDate(1, java.sql.Date.valueOf(lote.getFechaNacimiento()));
+                ps.setInt(2, lote.getCantidadGallinasInicial());
+                ps.setInt(3, lote.getCantGallinasActual());
+                ps.setString(4, lote.getRaza());
+                ps.setInt(5, lote.getNroLote());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    connection.rollback();
+                    throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote());
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
      * Devuelve {@link Optional#empty()} cuando la consulta no encuentra filas.
      * </p>
      */

@@ -25,6 +25,7 @@ import java.util.Optional;
  *     <li>{@code GET /api/lotes} - Lista todos los lotes.</li>
  *     <li>{@code GET /api/lotes/{nroLote}} - Obtiene un lote por su número.</li>
  *     <li>{@code POST /api/lotes} - Registra un nuevo lote.</li>
+ *     <li>{@code PUT /api/lotes/{nroLote}} - Actualiza un lote existente.</li>
  * </ul>
  * </p>
  */
@@ -65,6 +66,10 @@ public class LoteController implements HttpHandler {
                 String segmento = path.substring("/api/lotes/".length());
                 if ("GET".equalsIgnoreCase(method)) {
                     buscarPorNumero(exchange, segmento);
+                    return;
+                }
+                if ("PUT".equalsIgnoreCase(method)) {
+                    actualizarLote(exchange, segmento);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/lotes/{nroLote}", gson);
@@ -109,6 +114,40 @@ public class LoteController implements HttpHandler {
         }
 
         HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteOpcional.get()), gson);
+    }
+
+    private void actualizarLote(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int nroLote;
+        try {
+            nroLote = Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            HttpUtils.enviarError(exchange, 400, "El número de lote debe ser un entero válido", gson);
+            return;
+        }
+
+        LoteRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, LoteRequestDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        int cantActual;
+        if (dto.getCantGallinasActual() != null) {
+            cantActual = dto.getCantGallinasActual();
+        }else{
+            cantActual = dto.getCantidadGallinasInicial();
+        }
+
+        Lote loteActualizado = new Lote(
+                nroLote,
+                dto.getFechaNacimiento(),
+                dto.getCantidadGallinasInicial(),
+                cantActual,
+                dto.getRaza()
+        );
+
+        loteService.actualizarLote(loteActualizado);
+        HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteActualizado), gson);
     }
 
     private void registrarLote(HttpExchange exchange) throws SQLException, IOException {
