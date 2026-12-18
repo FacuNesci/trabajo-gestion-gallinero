@@ -316,6 +316,87 @@ public class ProduccionService {
         return huevosTotales;
     }
 
+    /**
+     * Lista todos los registros históricos de producción ordenados por fecha descendente.
+     *
+     * @return Lista completa de jornadas registradas.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    public List<Produccion> listarTodas() throws SQLException {
+        return produccionDAO.listarTodas();
+    }
+
+    /**
+     * Lista los registros de producción correspondientes a un lote específico.
+     *
+     * @param nroLote Número del lote a consultar.
+     * @return Lista de producciones del lote ordenadas por fecha descendente.
+     * @throws IllegalArgumentException Si el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Produccion> listarPorLote(int nroLote) throws SQLException {
+        validarExistenciaLote(nroLote);
+        return produccionDAO.listarPorLote(nroLote);
+    }
+
+    /**
+     * Lista los registros de producción comprendidos en un rango de fechas inclusive.
+     *
+     * @param fechaDesde Fecha inicial del período (inclusive).
+     * @param fechaHasta Fecha final del período (inclusive).
+     * @return Lista de registros dentro del rango ordenados cronológicamente.
+     * @throws IllegalArgumentException Si alguna fecha es nula o la inicial es posterior a la final.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        if (fechaDesde == null || fechaHasta == null) {
+            throw new IllegalArgumentException("Las fechas del período son obligatorias");
+        }
+        if (fechaDesde.isAfter(fechaHasta)) {
+            throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
+        }
+        return produccionDAO.listarPorRangoFechas(fechaDesde, fechaHasta);
+    }
+
+    /**
+     * Lista los registros de producción de un lote dentro de un rango de fechas inclusive.
+     *
+     * @param nroLote    Número del lote a consultar.
+     * @param fechaDesde Fecha inicial del período (inclusive).
+     * @param fechaHasta Fecha final del período (inclusive).
+     * @return Lista de registros del lote dentro del rango ordenados cronológicamente.
+     * @throws IllegalArgumentException Si alguna fecha es nula, el rango es inválido o el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Produccion> listarPorLoteYRangoFechas(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta)
+            throws SQLException {
+        if (fechaDesde == null || fechaHasta == null) {
+            throw new IllegalArgumentException("Las fechas del período son obligatorias");
+        }
+        if (fechaDesde.isAfter(fechaHasta)) {
+            throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
+        }
+        validarExistenciaLote(nroLote);
+        return produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaDesde, fechaHasta);
+    }
+
+    /**
+     * Busca el registro de producción correspondiente a una fecha y un lote específicos.
+     *
+     * @param fecha   Fecha de recolección a consultar.
+     * @param nroLote Número del lote.
+     * @return Un {@link Optional} con la producción del día para el lote, o vacío si no existe.
+     * @throws IllegalArgumentException Si la fecha es nula o el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public Optional<Produccion> buscarPorFechaYLote(LocalDate fecha, int nroLote) throws SQLException {
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha es obligatoria");
+        }
+        validarExistenciaLote(nroLote);
+        return produccionDAO.buscarPorFechaYLote(fecha, nroLote);
+    }
+
     private double calcularPosturaDiariaConLote(Lote lote, LocalDate fecha) throws SQLException {
         Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fecha, lote.getNroLote());
         if (produccionOpcional.isEmpty()) {
