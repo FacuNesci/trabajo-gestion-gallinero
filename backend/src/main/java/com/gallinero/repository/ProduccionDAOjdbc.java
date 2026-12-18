@@ -31,9 +31,7 @@ import java.util.Optional;
  */
 public class ProduccionDAOjdbc implements ProduccionDAO {
 
-    private static final String COLUMNAS = "fecha_produccion, nro_lote, cantidad_maples, cantidad_huevos, "
-            + "maples_jumbo, maples_extra, maples_grande, maples_mediano, "
-            + "maples_medianito, maples_prepostura";
+    private static final String COLUMNAS = "fecha_produccion, nro_lote, cantidad_maples, cantidad_huevos, cantidad_jumbo, cantidad_extra, cantidad_grande, cantidad_mediano, cantidad_medianito, cantidad_prepostura";
 
     /**
      * {@inheritDoc}
@@ -265,12 +263,12 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
         int nroLote = rs.getInt("nro_lote");
         BigDecimal cantidadMaples = rs.getBigDecimal("cantidad_maples");
         int cantidadHuevos = rs.getInt("cantidad_huevos");
-        BigDecimal maplesJumbo = rs.getBigDecimal("maples_jumbo");
-        BigDecimal maplesExtra = rs.getBigDecimal("maples_extra");
-        BigDecimal maplesGrande = rs.getBigDecimal("maples_grande");
-        BigDecimal maplesMediano = rs.getBigDecimal("maples_mediano");
-        BigDecimal maplesMedianito = rs.getBigDecimal("maples_medianito");
-        BigDecimal maplesPrepostura = rs.getBigDecimal("maples_prepostura");
+        BigDecimal maplesJumbo = rs.getBigDecimal("cantidad_jumbo");
+        BigDecimal maplesExtra = rs.getBigDecimal("cantidad_extra");
+        BigDecimal maplesGrande = rs.getBigDecimal("cantidad_grande");
+        BigDecimal maplesMediano = rs.getBigDecimal("cantidad_mediano");
+        BigDecimal maplesMedianito = rs.getBigDecimal("cantidad_medianito");
+        BigDecimal maplesPrepostura = rs.getBigDecimal("cantidad_prepostura");
 
         return new Produccion(
                 fechaProduccion,

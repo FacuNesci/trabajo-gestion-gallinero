@@ -1,9 +1,14 @@
 package com.gallinero;
 
 import com.gallinero.controller.LoteController;
+import com.gallinero.controller.ProduccionController;
+import com.gallinero.model.Produccion;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.LoteDAOjdbc;
+import com.gallinero.repository.ProduccionDAO;
+import com.gallinero.repository.ProduccionDAOjdbc;
 import com.gallinero.service.LoteService;
+import com.gallinero.service.ProduccionService;
 import com.gallinero.util.GsonFactory;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
@@ -32,8 +37,13 @@ public class App {
         LoteDAO loteDAO = new LoteDAOjdbc();
         LoteService loteService = new LoteService(loteDAO); // "cableado de dos capas (DAO -> service)"
 
+        ProduccionDAO produccionDAO = new ProduccionDAOjdbc();
+        ProduccionService produccionService = new ProduccionService(loteDAO, produccionDAO);
+        ProduccionController produccionController = new ProduccionController(produccionService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
+        server.createContext("/api/produccion", produccionController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);
