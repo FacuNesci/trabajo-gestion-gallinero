@@ -1,5 +1,9 @@
 package com.gallinero;
 
+import com.gallinero.controller.BajaGallinaController;
+import com.gallinero.repository.BajaGallinaDAO;
+import com.gallinero.repository.BajaGallinaDAOjdbc;
+import com.gallinero.service.BajaGallinaService;
 import com.gallinero.controller.LoteController;
 import com.gallinero.controller.ProduccionController;
 import com.gallinero.model.Produccion;
@@ -41,9 +45,14 @@ public class App {
         ProduccionService produccionService = new ProduccionService(loteDAO, produccionDAO);
         ProduccionController produccionController = new ProduccionController(produccionService, gson);
 
+        BajaGallinaDAO bajaGallinaDAO = new BajaGallinaDAOjdbc();
+        BajaGallinaService bajaGallinaService = new BajaGallinaService(loteDAO, bajaGallinaDAO);
+        BajaGallinaController bajaGallinaController = new BajaGallinaController(bajaGallinaService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
         server.createContext("/api/produccion", produccionController);
+        server.createContext("/api/bajas", bajaGallinaController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);

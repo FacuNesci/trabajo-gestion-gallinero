@@ -49,4 +49,12 @@ public interface BajaGallinaDAO {
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
     List<BajaGallina> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException;
+
+    /**
+     * Lista todos los registros históricos de bajas ordenados por fecha descendente.
+     *
+     * @return Lista completa de bajas registradas.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    List<BajaGallina> listarTodas() throws SQLException;
 }

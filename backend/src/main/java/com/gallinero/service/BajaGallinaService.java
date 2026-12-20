@@ -134,4 +134,29 @@ public class BajaGallinaService {
 
         return bajaGallinaDAO.listarPorRangoFechas(fechaDesde, fechaHasta);
     }
+
+    /**
+     * Lista todos los registros históricos de bajas ordenados por fecha descendente.
+     *
+     * @return Lista completa de bajas registradas.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    public List<BajaGallina> listarTodas() throws SQLException {
+        return bajaGallinaDAO.listarTodas();
+    }
+
+    /**
+     * Lista las bajas registradas para un lote específico.
+     *
+     * @param nroLote Número del lote a consultar.
+     * @return Lista de bajas del lote ordenadas por fecha descendente.
+     * @throws IllegalArgumentException Si el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<BajaGallina> listarPorLote(int nroLote) throws SQLException {
+        if (loteDAO.buscarPorNumero(nroLote).isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+        return bajaGallinaDAO.listarPorLote(nroLote);
+    }
 }

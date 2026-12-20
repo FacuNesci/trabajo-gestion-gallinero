@@ -162,4 +162,24 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
 
         return new BajaGallina(idBaja, nroLote, fechaBaja, cantidadBajas, motivo);
     }
+
+    /**
+     * {@inheritDoc}
+     * El orden descendente por fecha_baja deja primero las bajas más recientes.
+     */
+    @Override
+    public List<BajaGallina> listarTodas() throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina ORDER BY fecha_baja DESC, nro_lote ASC";
+        List<BajaGallina> list = new LinkedList<>();
+
+        try (Connection connection = DatabaseConfig.getConnection();
+            PreparedStatement ps = connection.prepareStatement(query);
+            ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                list.add(mapearBajaGallina(rs));
+            }
+        }
+        return list;
+    }
 }
