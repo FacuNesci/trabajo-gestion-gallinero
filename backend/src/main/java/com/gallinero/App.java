@@ -4,16 +4,24 @@ import com.gallinero.controller.BajaGallinaController;
 import com.gallinero.repository.BajaGallinaDAO;
 import com.gallinero.repository.BajaGallinaDAOjdbc;
 import com.gallinero.service.BajaGallinaService;
+import com.gallinero.controller.CompraAlimentoController;
+import com.gallinero.controller.GastoGeneralController;
 import com.gallinero.controller.LoteController;
 import com.gallinero.controller.ProduccionController;
 import com.gallinero.controller.VacunacionController;
-import com.gallinero.model.Produccion;
+import com.gallinero.repository.CompraAlimentoDAO;
+import com.gallinero.repository.CompraAlimentoDAOjdbc;
+import com.gallinero.repository.GastoGeneralDAO;
+import com.gallinero.repository.GastoGeneralDAOjdbc;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.LoteDAOjdbc;
+import com.gallinero.repository.PedidoDAO;
+import com.gallinero.repository.PedidoDAOjdbc;
 import com.gallinero.repository.ProduccionDAO;
 import com.gallinero.repository.ProduccionDAOjdbc;
 import com.gallinero.repository.VacunacionDAO;
 import com.gallinero.repository.VacunacionDAOjdbc;
+import com.gallinero.service.FinanzasService;
 import com.gallinero.service.LoteService;
 import com.gallinero.service.ProduccionService;
 import com.gallinero.service.VacunacionService;
@@ -57,11 +65,20 @@ public class App {
         VacunacionService vacunacionService = new VacunacionService(loteDAO, vacunacionDAO);
         VacunacionController vacunacionController = new VacunacionController(vacunacionService, gson);
 
+        CompraAlimentoDAO compraAlimentoDAO = new CompraAlimentoDAOjdbc();
+        GastoGeneralDAO gastoGeneralDAO = new GastoGeneralDAOjdbc();
+        PedidoDAO pedidoDAO = new PedidoDAOjdbc();
+        FinanzasService finanzasService = new FinanzasService(compraAlimentoDAO, gastoGeneralDAO, pedidoDAO);
+        CompraAlimentoController compraAlimentoController = new CompraAlimentoController(finanzasService, gson);
+        GastoGeneralController gastoGeneralController = new GastoGeneralController(finanzasService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
         server.createContext("/api/produccion", produccionController);
         server.createContext("/api/bajas", bajaGallinaController);
         server.createContext("/api/vacunacion", vacunacionController);
+        server.createContext("/api/compras-alimento", compraAlimentoController);
+        server.createContext("/api/gastos", gastoGeneralController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);
