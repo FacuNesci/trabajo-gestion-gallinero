@@ -48,13 +48,16 @@ GROUP BY tipo_maple_pedido
 ORDER BY ingreso_total DESC;
 
 
-CREATE OR REPLACE VIEW gallinero.v_resumen_productivo_por_lote AS
-SELECT l.nro_lote, l.fecha_nacimiento, l.raza, l.cantidad_gallinas_inicial, l.cant_gallinas_actual, 
-    COUNT(p.*) AS cant_registrados, 
-    SUM(p.cantidad_huevos) AS cant_huvos, 
-    SUM(p.cantidad_maples) AS cant_maples, 
+DROP VIEW IF EXISTS gallinero.v_resumen_productivo_por_lote;
+
+CREATE VIEW gallinero.v_resumen_productivo_por_lote AS
+SELECT l.nro_lote, l.fecha_nacimiento, l.raza, l.cantidad_gallinas_inicial, l.cant_gallinas_actual,
+    COUNT(p.*) AS cant_registrados,
+    SUM(p.cantidad_huevos) AS cant_huvos,
+    SUM(p.cantidad_maples) AS cant_maples,
     AVG(p.cantidad_huevos) AS promedio_huevos
-FROM lote l INNER JOIN produccion p ON l.nro_lote = p.nro_lote
+FROM gallinero.lote l
+INNER JOIN gallinero.produccion p ON l.nro_lote = p.nro_lote
 GROUP BY l.nro_lote, l.fecha_nacimiento, l.raza, l.cantidad_gallinas_inicial, l.cant_gallinas_actual
 ORDER BY l.nro_lote;
 

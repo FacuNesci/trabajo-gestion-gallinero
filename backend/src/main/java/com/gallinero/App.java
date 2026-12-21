@@ -9,6 +9,7 @@ import com.gallinero.controller.GastoGeneralController;
 import com.gallinero.controller.LoteController;
 import com.gallinero.controller.PedidoController;
 import com.gallinero.controller.ProduccionController;
+import com.gallinero.controller.ReporteController;
 import com.gallinero.controller.VacunacionController;
 import com.gallinero.repository.CompraAlimentoDAO;
 import com.gallinero.repository.CompraAlimentoDAOjdbc;
@@ -20,11 +21,14 @@ import com.gallinero.repository.PedidoDAO;
 import com.gallinero.repository.PedidoDAOjdbc;
 import com.gallinero.repository.ProduccionDAO;
 import com.gallinero.repository.ProduccionDAOjdbc;
+import com.gallinero.repository.ReporteDAO;
+import com.gallinero.repository.ReporteDAOjdbc;
 import com.gallinero.repository.VacunacionDAO;
 import com.gallinero.repository.VacunacionDAOjdbc;
 import com.gallinero.service.FinanzasService;
 import com.gallinero.service.LoteService;
 import com.gallinero.service.ProduccionService;
+import com.gallinero.service.ReporteService;
 import com.gallinero.service.VacunacionService;
 import com.gallinero.util.GsonFactory;
 import com.google.gson.Gson;
@@ -74,6 +78,10 @@ public class App {
         GastoGeneralController gastoGeneralController = new GastoGeneralController(finanzasService, gson);
         PedidoController pedidoController = new PedidoController(finanzasService, gson);
 
+        ReporteDAO reporteDAO = new ReporteDAOjdbc();
+        ReporteService reporteService = new ReporteService(reporteDAO);
+        ReporteController reporteController = new ReporteController(reporteService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
         server.createContext("/api/produccion", produccionController);
@@ -82,6 +90,7 @@ public class App {
         server.createContext("/api/compras-alimento", compraAlimentoController);
         server.createContext("/api/gastos", gastoGeneralController);
         server.createContext("/api/pedidos", pedidoController);
+        server.createContext("/api/reportes", reporteController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);
