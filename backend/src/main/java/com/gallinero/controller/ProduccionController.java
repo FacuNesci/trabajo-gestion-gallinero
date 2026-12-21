@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.ProduccionRequestDTO;
 import com.gallinero.dto.ProduccionResponseDTO;
+import com.gallinero.dto.ProduccionUpdateDTO;
 import com.gallinero.model.Produccion;
 import com.gallinero.service.ProduccionService;
 import com.gallinero.util.HttpUtils;
@@ -24,14 +25,12 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Controlador HTTP para gestionar el recurso {@code /api/produccion}.
- * <p>
+ * Controlador HTTP para gestionar el recurso /api/produccion.
  * Rutas soportadas:
- * <ul>
- *     <li>{@code GET /api/produccion} - Lista la producción (admite query params opcionales: {@code nroLote}, {@code desde}, {@code hasta}).</li>
- *     <li>{@code POST /api/produccion} - Registra la producción diaria de un lote.</li>
- * </ul>
- * </p>
+ * - GET /api/produccion: lista la producción con filtros opcionales.
+ * - POST /api/produccion: registra la producción diaria de un lote.
+ * - PATCH /api/produccion/{fechaProduccion}: actualiza parcialmente una producción por fecha y lote.
+ *   Requiere el parámetro de consulta nroLote para identificar el registro.
  */
 public class ProduccionController implements HttpHandler {
 
@@ -63,6 +62,16 @@ public class ProduccionController implements HttpHandler {
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/produccion", gson);
+                return;
+            }
+
+            if (path.startsWith("/api/produccion/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/produccion/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialProduccion(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/produccion/{fechaProduccion}", gson);
                 return;
             }
 
@@ -137,6 +146,50 @@ public class ProduccionController implements HttpHandler {
         }
 
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialProduccion(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        LocalDate fechaProduccion = parsearFechaProduccion(segmento);
+
+        Map<String, String> params = parsearQueryParams(exchange.getRequestURI().getRawQuery());
+        String nroLoteStr = params.get("nroLote");
+        if (nroLoteStr == null || nroLoteStr.trim().isEmpty()) {
+            throw new IllegalArgumentException("El parámetro nroLote es obligatorio para actualizar una producción");
+        }
+        int nroLote = parsearNroLote(nroLoteStr);
+
+        ProduccionUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, ProduccionUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        Produccion produccionActualizada = produccionService.actualizarProduccion(fechaProduccion, nroLote, dto);
+        HttpUtils.enviarJson(exchange, 200, ProduccionResponseDTO.desdeEntidad(produccionActualizada), gson);
+    }
+
+    private LocalDate parsearFechaProduccion(String segmento) {
+        try {
+            return LocalDate.parse(segmento.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("La fecha de producción debe tener formato YYYY-MM-DD");
+        }
+    }
+
+    private int parsearNroLote(String valor) {
+        try {
+            return Integer.parseInt(valor.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El parámetro nroLote debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarProduccion(HttpExchange exchange) throws SQLException, IOException {

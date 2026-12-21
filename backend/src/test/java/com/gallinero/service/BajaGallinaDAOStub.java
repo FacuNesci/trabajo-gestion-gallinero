@@ -66,6 +66,21 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
         return resultado;
     }
 
+    @Override
+    public void actualizar(BajaGallina baja) throws SQLException {
+        for (int i = 0; i < bajas.size(); i++) {
+            BajaGallina guardada = bajas.get(i);
+            if (guardada.getIdBaja() == baja.getIdBaja()) {
+                guardada.setNroLote(baja.getNroLote());
+                guardada.setFechaBaja(baja.getFechaBaja());
+                guardada.setCantidadBajas(baja.getCantidadBajas());
+                guardada.setMotivo(baja.getMotivo());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe una baja registrada con el ID: " + baja.getIdBaja());
+    }
+
     public void agregarBaja(BajaGallina baja) {
         BajaGallina copia = copiarBaja(baja);
         if (copia.getIdBaja() <= 0) {

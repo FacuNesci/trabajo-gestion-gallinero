@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.CompraAlimentoRequestDTO;
 import com.gallinero.dto.CompraAlimentoResponseDTO;
+import com.gallinero.dto.CompraAlimentoUpdateDTO;
 import com.gallinero.model.CompraAlimento;
 import com.gallinero.service.FinanzasService;
 import com.gallinero.util.HttpUtils;
@@ -21,6 +22,7 @@ import java.util.Objects;
  * Rutas soportadas:
  * - GET /api/compras-alimento: Lista todas las compras de alimento.
  * - POST /api/compras-alimento: Registra una nueva compra de alimento.
+ * - PATCH /api/compras-alimento/{idCompra}: actualiza parcialmente una compra existente.
  */
 public class CompraAlimentoController implements HttpHandler {
 
@@ -55,6 +57,16 @@ public class CompraAlimentoController implements HttpHandler {
                 return;
             }
 
+            if (path.startsWith("/api/compras-alimento/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/compras-alimento/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialCompra(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/compras-alimento/{idCompra}", gson);
+                return;
+            }
+
             HttpUtils.enviarError(exchange, 404, "Ruta no encontrada", gson);
         } catch (IllegalArgumentException e) {
             HttpUtils.enviarError(exchange, 400, e.getMessage(), gson);
@@ -75,6 +87,34 @@ public class CompraAlimentoController implements HttpHandler {
             respuesta.add(CompraAlimentoResponseDTO.desdeEntidad(compra));
         }
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialCompra(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int idCompra = parsearIdCompra(segmento);
+        CompraAlimentoUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, CompraAlimentoUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        CompraAlimento compraActualizada = finanzasService.actualizarCompraAlimento(idCompra, dto);
+        HttpUtils.enviarJson(exchange, 200, CompraAlimentoResponseDTO.desdeEntidad(compraActualizada), gson);
+    }
+
+    private int parsearIdCompra(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El idCompra debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarCompra(HttpExchange exchange) throws SQLException, IOException {

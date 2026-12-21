@@ -22,6 +22,14 @@ public interface GastoGeneralDAO {
     void insertarGasto(GastoGeneral gasto)throws SQLException;
 
     /**
+     * Actualiza un gasto general existente.
+     *
+     * @param gasto Entidad {@link GastoGeneral} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(GastoGeneral gasto) throws SQLException;
+
+    /**
      * Busca un gasto general por su identificador único.
      *
      * @param idGasto Identificador único del gasto.

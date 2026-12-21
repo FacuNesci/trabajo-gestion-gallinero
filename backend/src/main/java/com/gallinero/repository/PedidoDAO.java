@@ -22,6 +22,14 @@ public interface PedidoDAO {
     void insertarPedido(Pedido pedido) throws SQLException;
 
     /**
+     * Actualiza un pedido existente.
+     *
+     * @param pedido Entidad {@link Pedido} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(Pedido pedido) throws SQLException;
+
+    /**
      * Busca un pedido por su identificador único.
      *
      * @param idPedido Identificador único del pedido.

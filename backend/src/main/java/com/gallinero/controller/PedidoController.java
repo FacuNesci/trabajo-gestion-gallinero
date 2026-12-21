@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.PedidoRequestDTO;
 import com.gallinero.dto.PedidoResponseDTO;
+import com.gallinero.dto.PedidoUpdateDTO;
 import com.gallinero.model.Pedido;
 import com.gallinero.service.FinanzasService;
 import com.gallinero.util.HttpUtils;
@@ -21,6 +22,7 @@ import java.util.Objects;
  * Rutas soportadas:
  * - GET /api/pedidos: Lista todos los pedidos.
  * - POST /api/pedidos: Registra un nuevo pedido.
+ * - PATCH /api/pedidos/{idPedido}: actualiza parcialmente un pedido existente.
  */
 public class PedidoController implements HttpHandler {
 
@@ -55,6 +57,16 @@ public class PedidoController implements HttpHandler {
                 return;
             }
 
+            if (path.startsWith("/api/pedidos/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/pedidos/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialPedido(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/pedidos/{idPedido}", gson);
+                return;
+            }
+
             HttpUtils.enviarError(exchange, 404, "Ruta no encontrada", gson);
         } catch (IllegalArgumentException e) {
             HttpUtils.enviarError(exchange, 400, e.getMessage(), gson);
@@ -75,6 +87,34 @@ public class PedidoController implements HttpHandler {
             respuesta.add(PedidoResponseDTO.desdeEntidad(pedido));
         }
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialPedido(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int idPedido = parsearIdPedido(segmento);
+        PedidoUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, PedidoUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        Pedido pedidoActualizado = finanzasService.actualizarPedido(idPedido, dto);
+        HttpUtils.enviarJson(exchange, 200, PedidoResponseDTO.desdeEntidad(pedidoActualizado), gson);
+    }
+
+    private int parsearIdPedido(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El idPedido debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarPedido(HttpExchange exchange) throws SQLException, IOException {

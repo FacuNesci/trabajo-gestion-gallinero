@@ -22,6 +22,14 @@ public interface VacunacionDAO {
     void insertarVacunacion(Vacunacion vacunacion) throws SQLException;
 
     /**
+     * Actualiza un registro de vacunación existente.
+     *
+     * @param vacunacion Entidad {@link Vacunacion} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(Vacunacion vacunacion) throws SQLException;
+
+    /**
      * Busca un registro de vacunación por su identificador único.
      *
      * @param idVacunacion Identificador único de la vacunación.

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.gallinero.dto.VacunacionUpdateDTO;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Vacunacion;
 import com.gallinero.repository.LoteDAO;
@@ -76,6 +77,72 @@ public class VacunacionService {
         }
 
         vacunacionDAO.insertarVacunacion(vacunacion);
+    }
+
+    /**
+     * Aplica una actualización parcial a un registro de vacunación existente.
+     *
+     * @param idVacunacion Identificador único de la vacunación a modificar.
+     * @param dto          Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return La vacunación con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, la vacunación no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public Vacunacion actualizarVacunacion(int idVacunacion, VacunacionUpdateDTO dto) throws SQLException {
+        if (idVacunacion <= 0) {
+            throw new IllegalArgumentException("El id de la vacunacion debe ser mayor que 0");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización de la vacunación son obligatorios");
+        }
+
+        Optional<Vacunacion> vacunacionOpcional = vacunacionDAO.buscarPorId(idVacunacion);
+        if (vacunacionOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe una vacunación registrada con el ID: " + idVacunacion);
+        }
+
+        Vacunacion vacunacion = vacunacionOpcional.get();
+        if (dto.getNroLote() != null) {
+            vacunacion.setNroLote(dto.getNroLote());
+        }
+        if (dto.getFechaVacunacion() != null) {
+            vacunacion.setFechaVacunacion(dto.getFechaVacunacion());
+        }
+        if (dto.getTipoVacuna() != null) {
+            vacunacion.setTipoVacuna(dto.getTipoVacuna().trim());
+        }
+        if (dto.getDosisOVia() != null) {
+            vacunacion.setDosisOVia(dto.getDosisOVia().trim());
+        }
+        if (dto.getProximaFecha() != null) {
+            vacunacion.setProximaFecha(dto.getProximaFecha());
+        }
+        if (dto.getObservaciones() != null) {
+            vacunacion.setObservaciones(dto.getObservaciones().trim());
+        }
+
+        validarVacunacionActualizada(vacunacion);
+        vacunacionDAO.actualizar(vacunacion);
+        return vacunacion;
+    }
+
+    private void validarVacunacionActualizada(Vacunacion vacunacion) throws SQLException {
+        if (vacunacion.getNroLote() <= 0) {
+            throw new IllegalArgumentException("El número de lote debe ser mayor a cero");
+        }
+        if (vacunacion.getFechaVacunacion() == null) {
+            throw new IllegalArgumentException("La fecha de vacunación es obligatoria.");
+        }
+        if (vacunacion.getTipoVacuna() == null || vacunacion.getTipoVacuna().isBlank()) {
+            throw new IllegalArgumentException("El tipo de vacuna es obligatorio.");
+        }
+        if (vacunacion.getProximaFecha() != null
+                && vacunacion.getProximaFecha().isBefore(vacunacion.getFechaVacunacion())) {
+            throw new IllegalArgumentException("La fecha del próximo refuerzo no puede ser anterior a la fecha de vacunación.");
+        }
+        if (loteDAO.buscarPorNumero(vacunacion.getNroLote()).isEmpty()) {
+            throw new IllegalArgumentException("No existe un lote registrado con el número: " + vacunacion.getNroLote());
+        }
     }
 
     /**

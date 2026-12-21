@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.gallinero.dto.LoteUpdateDTO;
 import com.gallinero.model.Lote;
 import com.gallinero.repository.LoteDAO;
 
@@ -88,6 +89,47 @@ public class LoteService {
         if(loteDAO.buscarPorNumero(lote.getNroLote()).isEmpty()) throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote() + ".");
 
         loteDAO.actualizarLote(lote);
+    }
+
+    /**
+     * Aplica una actualización parcial a un lote existente.
+     *
+     * @param nroLote Número identificador del lote a modificar.
+     * @param dto     Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return El lote con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, el lote no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error de persistencia.
+     */
+    public Lote actualizarLote(int nroLote, LoteUpdateDTO dto) throws SQLException {
+        if (nroLote <= 0) {
+            throw new IllegalArgumentException("El nro_lote debe ser mayor a 0");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización del lote son obligatorios");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe el lote número " + nroLote + ".");
+        }
+
+        Lote lote = loteOpcional.get();
+        if (dto.getFechaNacimiento() != null) {
+            lote.setFechaNacimiento(dto.getFechaNacimiento());
+        }
+        if (dto.getCantidadGallinasInicial() != null) {
+            lote.setCantidadGallinasInicial(dto.getCantidadGallinasInicial());
+        }
+        if (dto.getCantGallinasActual() != null) {
+            lote.setCantGallinasActual(dto.getCantGallinasActual());
+        }
+        if (dto.getRaza() != null) {
+            lote.setRaza(dto.getRaza().trim());
+        }
+
+        validarDatosLote(lote);
+        loteDAO.actualizar(lote);
+        return lote;
     }
 
 

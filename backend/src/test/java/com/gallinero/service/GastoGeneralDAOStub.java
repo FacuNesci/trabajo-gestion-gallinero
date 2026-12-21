@@ -63,6 +63,20 @@ public class GastoGeneralDAOStub implements GastoGeneralDAO {
         return resultado;
     }
 
+    @Override
+    public void actualizar(GastoGeneral gasto) throws SQLException {
+        for (int i = 0; i < gastos.size(); i++) {
+            GastoGeneral guardado = gastos.get(i);
+            if (guardado.getIdGasto() == gasto.getIdGasto()) {
+                guardado.setFechaGasto(gasto.getFechaGasto());
+                guardado.setDescripcion(gasto.getDescripcion());
+                guardado.setMonto(gasto.getMonto());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe un gasto registrado con el ID: " + gasto.getIdGasto());
+    }
+
     public void agregarGasto(GastoGeneral gasto) {
         GastoGeneral copia = copiarGasto(gasto);
         if (copia.getIdGasto() <= 0) {

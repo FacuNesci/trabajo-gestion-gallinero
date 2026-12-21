@@ -63,6 +63,22 @@ public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
         return resultado;
     }
 
+    @Override
+    public void actualizar(CompraAlimento compra) throws SQLException {
+        for (int i = 0; i < compras.size(); i++) {
+            CompraAlimento guardada = compras.get(i);
+            if (guardada.getIdCompra() == compra.getIdCompra()) {
+                guardada.setFechaCompra(compra.getFechaCompra());
+                guardada.setTipoAlimento(compra.getTipoAlimento());
+                guardada.setCantidadBolsas(compra.getCantidadBolsas());
+                guardada.setPrecioPorBolsa(compra.getPrecioPorBolsa());
+                guardada.setProveedor(compra.getProveedor());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe una compra registrada con el ID: " + compra.getIdCompra());
+    }
+
     public void agregarCompra(CompraAlimento compra) {
         CompraAlimento copia = copiarCompra(compra);
         if (copia.getIdCompra() <= 0) {

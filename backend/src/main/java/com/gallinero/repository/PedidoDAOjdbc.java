@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.LinkedList;
 import java.util.List;
@@ -61,6 +62,45 @@ public class PedidoDAOjdbc implements PedidoDAO {
                     }
                 }
 
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * Actualiza un pedido existente dentro de una transacción explícita.
+     *
+     * @param pedido Entidad {@link Pedido} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(Pedido pedido) throws SQLException {
+        String update = "UPDATE gallinero.pedido SET fecha_pedido = ?, cantidad_maples = ?, tipo_maple_pedido = ?, "
+                + "precio_por_maple = ?, cliente = ?, vendido = ? WHERE id_pedido = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(update)) {
+                ps.setDate(1, Date.valueOf(pedido.getFechaPedido()));
+                ps.setBigDecimal(2, pedido.getCantidadMaples());
+                ps.setString(3, pedido.getTipoMaplePedido());
+                ps.setBigDecimal(4, pedido.getPrecioPorMaple());
+                if (pedido.getCliente() != null) {
+                    ps.setString(5, pedido.getCliente());
+                } else {
+                    ps.setNull(5, Types.VARCHAR);
+                }
+                ps.setBoolean(6, pedido.isVendido());
+                ps.setInt(7, pedido.getIdPedido());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    connection.rollback();
+                    throw new SQLException("No existe un pedido registrado con el ID: " + pedido.getIdPedido());
+                }
                 connection.commit();
             } catch (SQLException e) {
                 connection.rollback();

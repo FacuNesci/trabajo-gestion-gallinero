@@ -71,6 +71,39 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
     }
 
     /**
+     * Actualiza una baja de gallinas dentro de una transacción explícita.
+     *
+     * @param baja Entidad {@link BajaGallina} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(BajaGallina baja) throws SQLException {
+        String update = "UPDATE gallinero.baja_gallina SET nro_lote = ?, fecha_baja = ?, cantidad_bajas = ?, "
+                + "motivo = ? WHERE id_baja = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(update)) {
+                ps.setInt(1, baja.getNroLote());
+                ps.setDate(2, Date.valueOf(baja.getFechaBaja()));
+                ps.setInt(3, baja.getCantidadBajas());
+                ps.setString(4, baja.getMotivo());
+                ps.setInt(5, baja.getIdBaja());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    connection.rollback();
+                    throw new SQLException("No existe una baja registrada con el ID: " + baja.getIdBaja());
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando no existe un registro de baja

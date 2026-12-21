@@ -66,6 +66,11 @@ public class LoteDAOStub implements LoteDAO {
         throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote());
     }
 
+    @Override
+    public void actualizar(Lote lote) throws SQLException {
+        actualizarLote(lote);
+    }
+
     public void agregarLote(Lote lote) {
         lotes.add(copiarLote(lote));
     }

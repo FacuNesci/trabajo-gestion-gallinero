@@ -22,6 +22,14 @@ public interface CompraAlimentoDAO {
     void insertarCompra(CompraAlimento compra) throws SQLException;
 
     /**
+     * Actualiza una compra de alimento existente.
+     *
+     * @param compra Entidad {@link CompraAlimento} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(CompraAlimento compra) throws SQLException;
+
+    /**
      * Busca una compra de alimento por su identificador único.
      *
      * @param idCompra Identificador único de la compra.

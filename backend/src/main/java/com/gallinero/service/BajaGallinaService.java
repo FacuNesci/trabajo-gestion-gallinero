@@ -1,5 +1,6 @@
 package com.gallinero.service;
 
+import com.gallinero.dto.BajaGallinaUpdateDTO;
 import com.gallinero.model.BajaGallina;
 import com.gallinero.model.Lote;
 import com.gallinero.repository.BajaGallinaDAO;
@@ -84,6 +85,73 @@ public class BajaGallinaService {
 
         bajaGallinaDAO.insertarBaja(baja);
     }   
+
+    /**
+     * Aplica una actualización parcial a un registro de baja existente.
+     *
+     * @param idBaja Identificador único de la baja a modificar.
+     * @param dto    Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return La baja con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, la baja no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public BajaGallina actualizarBaja(int idBaja, BajaGallinaUpdateDTO dto) throws SQLException {
+        if (idBaja <= 0) {
+            throw new IllegalArgumentException("El idBaja debe ser mayor a cero");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización de la baja son obligatorios");
+        }
+
+        Optional<BajaGallina> bajaOpcional = bajaGallinaDAO.buscarPorId(idBaja);
+        if (bajaOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe una baja registrada con el ID: " + idBaja);
+        }
+
+        BajaGallina baja = bajaOpcional.get();
+        if (dto.getNroLote() != null) {
+            baja.setNroLote(dto.getNroLote());
+        }
+        if (dto.getFechaBaja() != null) {
+            baja.setFechaBaja(dto.getFechaBaja());
+        }
+        if (dto.getCantidadBajas() != null) {
+            baja.setCantidadBajas(dto.getCantidadBajas());
+        }
+        if (dto.getMotivo() != null) {
+            baja.setMotivo(dto.getMotivo().trim());
+        }
+
+        validarBajaActualizada(baja);
+        bajaGallinaDAO.actualizar(baja);
+        return baja;
+    }
+
+    private void validarBajaActualizada(BajaGallina baja) throws SQLException {
+        if (baja.getNroLote() <= 0) {
+            throw new IllegalArgumentException("El número de lote debe ser mayor a cero");
+        }
+        if (baja.getFechaBaja() == null) {
+            throw new IllegalArgumentException("La fecha de baja es obligatoria");
+        }
+        if (baja.getCantidadBajas() <= 0) {
+            throw new IllegalArgumentException("La cantidad de bajas debe ser mayor a cero");
+        }
+
+        Optional<Lote> loteOptional = loteDAO.buscarPorNumero(baja.getNroLote());
+        if (loteOptional.isEmpty()) {
+            throw new IllegalArgumentException("No existe un lote registrado con el número:" + baja.getNroLote());
+        }
+
+        Lote lote = loteOptional.get();
+        if (lote.getFechaNacimiento() != null && baja.getFechaBaja().isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha de baja no puede ser anterior a la fecha de nacimiento del lote");
+        }
+        if (baja.getCantidadBajas() > lote.getCantGallinasActual()) {
+            throw new IllegalArgumentException("La cantidad de bajas (" + baja.getCantidadBajas()
+                    + ") no puede superar la población activa actual del lote (" + lote.getCantGallinasActual() + ")");
+        }
+    }
 
     /**
      * Busca un registro de baja específico por su identificador único.

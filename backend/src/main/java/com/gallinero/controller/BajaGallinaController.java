@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.BajaGallinaRequestDTO;
 import com.gallinero.dto.BajaGallinaResponseDTO;
+import com.gallinero.dto.BajaGallinaUpdateDTO;
 import com.gallinero.model.BajaGallina;
 import com.gallinero.service.BajaGallinaService;
 import com.gallinero.util.HttpUtils;
@@ -21,14 +22,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Controlador HTTP para gestionar el recurso {@code /api/bajas}.
- * <p>
+ * Controlador HTTP para gestionar el recurso /api/bajas.
  * Rutas soportadas:
- * <ul>
- *     <li>{@code GET /api/bajas} - Lista todas las bajas (admite query param opcional {@code nroLote}).</li>
- *     <li>{@code POST /api/bajas} - Registra una nueva baja de gallinas para un lote.</li>
- * </ul>
- * </p>
+ * - GET /api/bajas: lista todas las bajas con filtro opcional por lote.
+ * - POST /api/bajas: registra una nueva baja de gallinas.
+ * - PATCH /api/bajas/{idBaja}: actualiza parcialmente una baja existente.
  */
 public class BajaGallinaController implements HttpHandler {
 
@@ -60,6 +58,16 @@ public class BajaGallinaController implements HttpHandler {
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/bajas", gson);
+                return;
+            }
+
+            if (path.startsWith("/api/bajas/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/bajas/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialBaja(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/bajas/{idBaja}", gson);
                 return;
             }
 
@@ -100,6 +108,34 @@ public class BajaGallinaController implements HttpHandler {
         }
 
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialBaja(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int idBaja = parsearIdBaja(segmento);
+        BajaGallinaUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, BajaGallinaUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        BajaGallina bajaActualizada = bajaGallinaService.actualizarBaja(idBaja, dto);
+        HttpUtils.enviarJson(exchange, 200, BajaGallinaResponseDTO.desdeEntidad(bajaActualizada), gson);
+    }
+
+    private int parsearIdBaja(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El idBaja debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarBaja(HttpExchange exchange) throws SQLException, IOException {

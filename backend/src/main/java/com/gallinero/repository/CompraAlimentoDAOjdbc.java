@@ -50,6 +50,40 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
 
     }
 
+    /**
+     * Actualiza una compra de alimento existente dentro de una transacción explícita.
+     *
+     * @param compra Entidad {@link CompraAlimento} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(CompraAlimento compra) throws SQLException {
+        String update = "UPDATE gallinero.compra_alimento SET fecha_compra = ?, tipo_alimento = ?, "
+                + "cantidad_bolsas = ?, precio_por_bolsa = ?, proveedor = ? WHERE id_compra = ?";
+
+        try (Connection conexion = DatabaseConfig.getConnection()) {
+            conexion.setAutoCommit(false);
+            try (PreparedStatement ps = conexion.prepareStatement(update)) {
+                ps.setDate(1, Date.valueOf(compra.getFechaCompra()));
+                ps.setString(2, compra.getTipoAlimento());
+                ps.setInt(3, compra.getCantidadBolsas());
+                ps.setBigDecimal(4, compra.getPrecioPorBolsa());
+                ps.setString(5, compra.getProveedor());
+                ps.setInt(6, compra.getIdCompra());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    conexion.rollback();
+                    throw new SQLException("No existe una compra registrada con el ID: " + compra.getIdCompra());
+                }
+                conexion.commit();
+            } catch (SQLException e) {
+                conexion.rollback();
+                throw e;
+            }
+        }
+    }
+
     @Override
     public Optional<CompraAlimento> buscarPorId(int idCompra) throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM compra_alimento WHERE id_compra = ?";

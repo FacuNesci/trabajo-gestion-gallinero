@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.GastoGeneralRequestDTO;
 import com.gallinero.dto.GastoGeneralResponseDTO;
+import com.gallinero.dto.GastoGeneralUpdateDTO;
 import com.gallinero.model.GastoGeneral;
 import com.gallinero.service.FinanzasService;
 import com.gallinero.util.HttpUtils;
@@ -21,6 +22,7 @@ import java.util.Objects;
  * Rutas soportadas:
  * - GET /api/gastos: Lista todos los gastos generales.
  * - POST /api/gastos: Registra un nuevo gasto general.
+ * - PATCH /api/gastos/{idGasto}: actualiza parcialmente un gasto existente.
  */
 public class GastoGeneralController implements HttpHandler {
 
@@ -55,6 +57,16 @@ public class GastoGeneralController implements HttpHandler {
                 return;
             }
 
+            if (path.startsWith("/api/gastos/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/gastos/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialGasto(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/gastos/{idGasto}", gson);
+                return;
+            }
+
             HttpUtils.enviarError(exchange, 404, "Ruta no encontrada", gson);
         } catch (IllegalArgumentException e) {
             HttpUtils.enviarError(exchange, 400, e.getMessage(), gson);
@@ -75,6 +87,34 @@ public class GastoGeneralController implements HttpHandler {
             respuesta.add(GastoGeneralResponseDTO.desdeEntidad(gasto));
         }
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialGasto(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int idGasto = parsearIdGasto(segmento);
+        GastoGeneralUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, GastoGeneralUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        GastoGeneral gastoActualizado = finanzasService.actualizarGastoGeneral(idGasto, dto);
+        HttpUtils.enviarJson(exchange, 200, GastoGeneralResponseDTO.desdeEntidad(gastoActualizado), gson);
+    }
+
+    private int parsearIdGasto(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El idGasto debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarGasto(HttpExchange exchange) throws SQLException, IOException {

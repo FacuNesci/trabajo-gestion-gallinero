@@ -59,4 +59,13 @@ public interface LoteDAO {
      * @throws IllegalArgumentException Si no existe un lote con el número indicado.
      */
     void actualizarLote(Lote lote) throws SQLException;
+
+    /**
+     * Actualiza los datos de un lote existente.
+     *
+     * @param lote Entidad {@link Lote} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     * @throws IllegalArgumentException Si no existe un lote con el número indicado.
+     */
+    void actualizar(Lote lote) throws SQLException;
 }

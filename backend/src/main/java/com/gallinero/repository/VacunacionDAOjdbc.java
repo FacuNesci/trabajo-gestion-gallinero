@@ -81,6 +81,45 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
     }
 
     /**
+     * Actualiza una vacunación existente dentro de una transacción explícita.
+     *
+     * @param vacunacion Entidad {@link Vacunacion} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(Vacunacion vacunacion) throws SQLException {
+        String update = "UPDATE gallinero.vacunacion SET nro_lote = ?, fecha_vacunacion = ?, tipo_vacuna = ?, "
+                + "dosis_o_via = ?, proxima_fecha = ?, observaciones = ? WHERE id_vacunacion = ?";
+
+        try (Connection conexion = DatabaseConfig.getConnection()) {
+            conexion.setAutoCommit(false);
+            try (PreparedStatement ps = conexion.prepareStatement(update)) {
+                ps.setInt(1, vacunacion.getNroLote());
+                ps.setDate(2, Date.valueOf(vacunacion.getFechaVacunacion()));
+                ps.setString(3, vacunacion.getTipoVacuna());
+                ps.setString(4, vacunacion.getDosisOVia());
+                if (vacunacion.getProximaFecha() != null) {
+                    ps.setDate(5, Date.valueOf(vacunacion.getProximaFecha()));
+                } else {
+                    ps.setNull(5, Types.DATE);
+                }
+                ps.setString(6, vacunacion.getObservaciones());
+                ps.setInt(7, vacunacion.getIdVacunacion());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    conexion.rollback();
+                    throw new SQLException("No existe una vacunación registrada con el ID: " + vacunacion.getIdVacunacion());
+                }
+                conexion.commit();
+            } catch (SQLException e) {
+                conexion.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando no existe un registro sanitario

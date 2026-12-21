@@ -22,6 +22,14 @@ public interface BajaGallinaDAO {
     void insertarBaja(BajaGallina baja) throws SQLException;
 
     /**
+     * Actualiza un registro de baja existente.
+     *
+     * @param baja Entidad {@link BajaGallina} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(BajaGallina baja) throws SQLException;
+
+    /**
      * Busca un registro de baja por su identificador único.
      *
      * @param idBaja Identificador único de la baja.

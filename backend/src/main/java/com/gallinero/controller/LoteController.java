@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.LoteRequestDTO;
 import com.gallinero.dto.LoteResponseDTO;
+import com.gallinero.dto.LoteUpdateDTO;
 import com.gallinero.model.Lote;
 import com.gallinero.service.LoteService;
 import com.gallinero.util.HttpUtils;
@@ -18,16 +19,13 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Controlador HTTP para gestionar el recurso {@code /api/lotes}.
- * <p>
+ * Controlador HTTP para gestionar el recurso /api/lotes.
  * Rutas soportadas:
- * <ul>
- *     <li>{@code GET /api/lotes} - Lista todos los lotes.</li>
- *     <li>{@code GET /api/lotes/{nroLote}} - Obtiene un lote por su número.</li>
- *     <li>{@code POST /api/lotes} - Registra un nuevo lote.</li>
- *     <li>{@code PUT /api/lotes/{nroLote}} - Actualiza un lote existente.</li>
- * </ul>
- * </p>
+ * - GET /api/lotes: lista todos los lotes.
+ * - GET /api/lotes/{nroLote}: obtiene un lote por su número.
+ * - POST /api/lotes: registra un nuevo lote.
+ * - PUT /api/lotes/{nroLote}: actualiza un lote existente.
+ * - PATCH /api/lotes/{nroLote}: actualiza parcialmente un lote existente.
  */
 public class LoteController implements HttpHandler {
 
@@ -63,13 +61,17 @@ public class LoteController implements HttpHandler {
             }
 
             if (path.startsWith("/api/lotes/")) {
-                String segmento = path.substring("/api/lotes/".length());
+                String segmento = quitarBarraFinal(path.substring("/api/lotes/".length()));
                 if ("GET".equalsIgnoreCase(method)) {
                     buscarPorNumero(exchange, segmento);
                     return;
                 }
                 if ("PUT".equalsIgnoreCase(method)) {
                     actualizarLote(exchange, segmento);
+                    return;
+                }
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialLote(exchange, segmento);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/lotes/{nroLote}", gson);
@@ -148,6 +150,34 @@ public class LoteController implements HttpHandler {
 
         loteService.actualizarLote(loteActualizado);
         HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteActualizado), gson);
+    }
+
+    private void actualizarParcialLote(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int nroLote = parsearNroLote(segmento);
+        LoteUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, LoteUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        Lote loteActualizado = loteService.actualizarLote(nroLote, dto);
+        HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteActualizado), gson);
+    }
+
+    private int parsearNroLote(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El número de lote debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarLote(HttpExchange exchange) throws SQLException, IOException {

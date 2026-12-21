@@ -87,6 +87,23 @@ public class PedidoDAOStub implements PedidoDAO {
         return false;
     }
 
+    @Override
+    public void actualizar(Pedido pedido) throws SQLException {
+        for (int i = 0; i < pedidos.size(); i++) {
+            Pedido guardado = pedidos.get(i);
+            if (guardado.getIdPedido() == pedido.getIdPedido()) {
+                guardado.setFechaPedido(pedido.getFechaPedido());
+                guardado.setCantidadMaples(pedido.getCantidadMaples());
+                guardado.setTipoMaplePedido(pedido.getTipoMaplePedido());
+                guardado.setPrecioPorMaple(pedido.getPrecioPorMaple());
+                guardado.setCliente(pedido.getCliente());
+                guardado.setVendido(pedido.isVendido());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe un pedido registrado con el ID: " + pedido.getIdPedido());
+    }
+
     public void agregarPedido(Pedido pedido) {
         Pedido copia = copiarPedido(pedido);
         if (copia.getIdPedido() <= 0) {

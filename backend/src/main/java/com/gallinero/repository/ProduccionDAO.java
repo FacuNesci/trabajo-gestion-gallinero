@@ -25,6 +25,14 @@ public interface ProduccionDAO {
     void insertarProduccion(Produccion produccion) throws SQLException;
 
     /**
+     * Actualiza un registro de producción existente identificado por fecha y lote.
+     *
+     * @param produccion Entidad {@link Produccion} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    void actualizar(Produccion produccion) throws SQLException;
+
+    /**
      * Busca el registro de producción correspondiente a una fecha y un lote específicos.
      *
      * @param fecha   Fecha de recolección.

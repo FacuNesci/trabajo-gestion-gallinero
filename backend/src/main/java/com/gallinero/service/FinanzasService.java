@@ -1,5 +1,8 @@
 package com.gallinero.service;
 
+import com.gallinero.dto.CompraAlimentoUpdateDTO;
+import com.gallinero.dto.GastoGeneralUpdateDTO;
+import com.gallinero.dto.PedidoUpdateDTO;
 import com.gallinero.model.CompraAlimento;
 import com.gallinero.model.GastoGeneral;
 import com.gallinero.model.Pedido;
@@ -84,6 +87,62 @@ public class FinanzasService {
     }
 
     /**
+     * Aplica una actualización parcial a una compra de alimento existente.
+     *
+     * @param idCompra Identificador único de la compra a modificar.
+     * @param dto      Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return La compra con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, la compra no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public CompraAlimento actualizarCompraAlimento(int idCompra, CompraAlimentoUpdateDTO dto) throws SQLException {
+        if (idCompra <= 0) {
+            throw new IllegalArgumentException("El identificador de la compra debe ser mayor a cero");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización de la compra son obligatorios");
+        }
+
+        Optional<CompraAlimento> compraOpcional = compraAlimentoDAO.buscarPorId(idCompra);
+        if (compraOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe una compra registrada con el ID: " + idCompra);
+        }
+
+        CompraAlimento compra = compraOpcional.get();
+        if (dto.getFechaCompra() != null) {
+            compra.setFechaCompra(dto.getFechaCompra());
+        }
+        if (dto.getTipoAlimento() != null) {
+            compra.setTipoAlimento(dto.getTipoAlimento().trim());
+        }
+        if (dto.getCantidadBolsas() != null) {
+            compra.setCantidadBolsas(dto.getCantidadBolsas());
+        }
+        if (dto.getPrecioPorBolsa() != null) {
+            compra.setPrecioPorBolsa(dto.getPrecioPorBolsa());
+        }
+        if (dto.getProveedor() != null) {
+            compra.setProveedor(dto.getProveedor().trim());
+        }
+
+        if (compra.getFechaCompra() == null) {
+            throw new IllegalArgumentException("La fecha no puede ser nula");
+        }
+        if (compra.getTipoAlimento() == null || compra.getTipoAlimento().isBlank()) {
+            throw new IllegalArgumentException("El tipo de alimento no puede ser nulo");
+        }
+        if (compra.getCantidadBolsas() <= 0) {
+            throw new IllegalArgumentException("La cantidad de bolsas deben ser mayores a cero");
+        }
+        if (compra.getPrecioPorBolsa() == null || compra.getPrecioPorBolsa().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El precio por bolsa no puede ser nulo ni negativo");
+        }
+
+        compraAlimentoDAO.actualizar(compra);
+        return compra;
+    }
+
+    /**
      * Obtiene el listado completo de compras de alimento registradas.
      *
      * @return Lista de {@link CompraAlimento}.
@@ -133,6 +192,53 @@ public class FinanzasService {
         }
 
         gastoGeneralDAO.insertarGasto(gasto);
+    }
+
+    /**
+     * Aplica una actualización parcial a un gasto general existente.
+     *
+     * @param idGasto Identificador único del gasto a modificar.
+     * @param dto     Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return El gasto con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, el gasto no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public GastoGeneral actualizarGastoGeneral(int idGasto, GastoGeneralUpdateDTO dto) throws SQLException {
+        if (idGasto <= 0) {
+            throw new IllegalArgumentException("El identificador del gasto debe ser mayor a cero");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización del gasto son obligatorios");
+        }
+
+        Optional<GastoGeneral> gastoOpcional = gastoGeneralDAO.buscarPorId(idGasto);
+        if (gastoOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe un gasto registrado con el ID: " + idGasto);
+        }
+
+        GastoGeneral gasto = gastoOpcional.get();
+        if (dto.getFechaGasto() != null) {
+            gasto.setFechaGasto(dto.getFechaGasto());
+        }
+        if (dto.getDescripcion() != null) {
+            gasto.setDescripcion(dto.getDescripcion().trim());
+        }
+        if (dto.getMonto() != null) {
+            gasto.setMonto(dto.getMonto());
+        }
+
+        if (gasto.getFechaGasto() == null) {
+            throw new IllegalArgumentException("La fecha no puede ser nula");
+        }
+        if (gasto.getDescripcion() == null || gasto.getDescripcion().isBlank()) {
+            throw new IllegalArgumentException("La descripcion no puede ser nula");
+        }
+        if (gasto.getMonto() == null || gasto.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El monto no puede ser nulo y debe ser mayor a cero");
+        }
+
+        gastoGeneralDAO.actualizar(gasto);
+        return gasto;
     }
 
     /**
@@ -189,6 +295,67 @@ public class FinanzasService {
 
         pedido.setTipoMaplePedido(pedido.getTipoMaplePedido().toLowerCase());
         pedidoDAO.insertarPedido(pedido);
+    }
+
+    /**
+     * Aplica una actualización parcial a un pedido existente.
+     *
+     * @param idPedido Identificador único del pedido a modificar.
+     * @param dto      Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return El pedido con los valores ya actualizados.
+     * @throws IllegalArgumentException Si el identificador es inválido, el pedido no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error en la capa de persistencia.
+     */
+    public Pedido actualizarPedido(int idPedido, PedidoUpdateDTO dto) throws SQLException {
+        if (idPedido <= 0) {
+            throw new IllegalArgumentException("El identificador del pedido debe ser mayor a cero");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización del pedido son obligatorios");
+        }
+
+        Optional<Pedido> pedidoOpcional = pedidoDAO.buscarPorId(idPedido);
+        if (pedidoOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe un pedido registrado con el ID: " + idPedido);
+        }
+
+        Pedido pedido = pedidoOpcional.get();
+        if (dto.getFechaPedido() != null) {
+            pedido.setFechaPedido(dto.getFechaPedido());
+        }
+        if (dto.getCantidadMaples() != null) {
+            pedido.setCantidadMaples(dto.getCantidadMaples());
+        }
+        if (dto.getTipoMaplePedido() != null) {
+            pedido.setTipoMaplePedido(dto.getTipoMaplePedido().trim());
+        }
+        if (dto.getPrecioPorMaple() != null) {
+            pedido.setPrecioPorMaple(dto.getPrecioPorMaple());
+        }
+        if (dto.getCliente() != null) {
+            pedido.setCliente(dto.getCliente().trim());
+        }
+        if (dto.getVendido() != null) {
+            pedido.setVendido(dto.getVendido());
+        }
+
+        if (pedido.getFechaPedido() == null) {
+            throw new IllegalArgumentException("La fecha del pedido es obligatoria");
+        }
+        if (pedido.getCantidadMaples() == null || pedido.getCantidadMaples().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("La cantidad de maples debe ser mayor a cero");
+        }
+        if (pedido.getPrecioPorMaple() == null || pedido.getPrecioPorMaple().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El precio por maple no puede ser nulo ni negativo");
+        }
+        if (pedido.getTipoMaplePedido() == null
+                || !TIPOS_MAPLE_VALIDOS.contains(pedido.getTipoMaplePedido().toLowerCase())) {
+            throw new IllegalArgumentException("Tipo de maple inválido. Valores permitidos: prepostura, medianito, mediano, grande, extra, jumbo");
+        }
+
+        pedido.setTipoMaplePedido(pedido.getTipoMaplePedido().toLowerCase());
+        pedidoDAO.actualizar(pedido);
+        return pedido;
     }
 
     /**

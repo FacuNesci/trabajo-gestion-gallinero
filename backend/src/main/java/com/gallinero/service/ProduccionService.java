@@ -1,5 +1,6 @@
 package com.gallinero.service;
 
+import com.gallinero.dto.ProduccionUpdateDTO;
 import com.gallinero.factory.CurvaPosturaFactory;
 import com.gallinero.strategy.CurvaPosturaStrategy;
 import com.gallinero.strategy.EvaluadorPosturaContext;
@@ -138,6 +139,63 @@ public class ProduccionService {
                 monitorPostura.registrarAlertaPostura(evaluacion);
             }
         }
+    }
+
+    /**
+     * Aplica una actualización parcial a un registro de producción existente.
+     *
+     * @param fechaProduccion Fecha del registro a modificar.
+     * @param nroLote         Número del lote del registro a modificar.
+     * @param dto             Campos a actualizar. Solo se aplican los valores no nulos.
+     * @return La producción con los valores ya actualizados.
+     * @throws IllegalArgumentException Si los identificadores son inválidos, el registro no existe o los datos finales no son válidos.
+     * @throws SQLException             Si ocurre un error de persistencia.
+     */
+    public Produccion actualizarProduccion(LocalDate fechaProduccion, int nroLote, ProduccionUpdateDTO dto) throws SQLException {
+        if (fechaProduccion == null) {
+            throw new IllegalArgumentException("La fecha de producción es obligatoria");
+        }
+        if (nroLote <= 0) {
+            throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("Los datos de actualización de la producción son obligatorios");
+        }
+
+        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fechaProduccion, nroLote);
+        if (produccionOpcional.isEmpty()) {
+            throw new IllegalArgumentException("No existe una producción registrada para ese lote en la fecha indicada");
+        }
+
+        Produccion produccion = produccionOpcional.get();
+        if (dto.getCantidadHuevos() != null) {
+            produccion.setCantidadHuevos(dto.getCantidadHuevos());
+        }
+        if (dto.getCantidadMaples() != null) {
+            produccion.setCantidadMaples(dto.getCantidadMaples());
+        }
+        if (dto.getMaplesJumbo() != null) {
+            produccion.setMaplesJumbo(dto.getMaplesJumbo());
+        }
+        if (dto.getMaplesExtra() != null) {
+            produccion.setMaplesExtra(dto.getMaplesExtra());
+        }
+        if (dto.getMaplesGrande() != null) {
+            produccion.setMaplesGrande(dto.getMaplesGrande());
+        }
+        if (dto.getMaplesMediano() != null) {
+            produccion.setMaplesMediano(dto.getMaplesMediano());
+        }
+        if (dto.getMaplesMedianito() != null) {
+            produccion.setMaplesMedianito(dto.getMaplesMedianito());
+        }
+        if (dto.getMaplesPrepostura() != null) {
+            produccion.setMaplesPrepostura(dto.getMaplesPrepostura());
+        }
+
+        validarProduccionActualizada(produccion);
+        produccionDAO.actualizar(produccion);
+        return produccion;
     }
 
     /**
@@ -424,6 +482,58 @@ public class ProduccionService {
 
     private boolean esMapleInvalido(BigDecimal cantidad) {
         return cantidad == null || cantidad.compareTo(BigDecimal.ZERO) < 0;
+    }
+
+    private void validarProduccionActualizada(Produccion produccion) throws SQLException {
+        if (produccion.getFechaProduccion() == null) {
+            throw new IllegalArgumentException("La fecha de produccion es obligatoria");
+        }
+        if (produccion.getNroLote() <= 0) {
+            throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
+        }
+
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(produccion.getNroLote());
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El numero de lote debe existir");
+        }
+
+        Lote lote = loteOpcional.get();
+        if (produccion.getFechaProduccion().isBefore(lote.getFechaNacimiento())) {
+            throw new IllegalArgumentException("La fecha no puede ser anterior al nacimiento del lote");
+        }
+        if (produccion.getFechaProduccion().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha no puede ser futura");
+        }
+        if (produccion.getCantidadHuevos() < 0) {
+            throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
+        }
+
+        if (esMapleInvalido(produccion.getMaplesExtra())
+                || esMapleInvalido(produccion.getMaplesGrande())
+                || esMapleInvalido(produccion.getMaplesJumbo())
+                || esMapleInvalido(produccion.getMaplesMediano())
+                || esMapleInvalido(produccion.getMaplesMedianito())
+                || esMapleInvalido(produccion.getMaplesPrepostura())) {
+            throw new IllegalArgumentException("Las cantidades de maples por tamaño no pueden ser nulas ni negativas");
+        }
+
+        if (produccion.getCantidadMaples() == null) {
+            produccion.setCantidadMaples(BigDecimal.ZERO);
+        }
+        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
+        }
+
+        BigDecimal sumaMaples = produccion.getMaplesJumbo()
+                .add(produccion.getMaplesExtra())
+                .add(produccion.getMaplesGrande())
+                .add(produccion.getMaplesMediano())
+                .add(produccion.getMaplesMedianito())
+                .add(produccion.getMaplesPrepostura());
+        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) > 0
+                && sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
+            throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
+        }
     }
 
     private void validarExistenciaLote(int nroLote) throws SQLException {

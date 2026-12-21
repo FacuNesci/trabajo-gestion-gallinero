@@ -2,6 +2,7 @@ package com.gallinero.controller;
 
 import com.gallinero.dto.VacunacionRequestDTO;
 import com.gallinero.dto.VacunacionResponseDTO;
+import com.gallinero.dto.VacunacionUpdateDTO;
 import com.gallinero.model.Vacunacion;
 import com.gallinero.service.VacunacionService;
 import com.gallinero.util.HttpUtils;
@@ -25,6 +26,7 @@ import java.util.Objects;
  * Rutas soportadas:
  * - GET /api/vacunacion: Lista las vacunaciones (admite query param opcional nroLote).
  * - POST /api/vacunacion: Registra una nueva vacunación para un lote.
+ * - PATCH /api/vacunacion/{idVacunacion}: actualiza parcialmente una vacunación existente.
  */
 public class VacunacionController implements HttpHandler {
 
@@ -56,6 +58,16 @@ public class VacunacionController implements HttpHandler {
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/vacunacion", gson);
+                return;
+            }
+
+            if (path.startsWith("/api/vacunacion/")) {
+                String segmento = quitarBarraFinal(path.substring("/api/vacunacion/".length()));
+                if ("PATCH".equalsIgnoreCase(method)) {
+                    actualizarParcialVacunacion(exchange, segmento);
+                    return;
+                }
+                HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/vacunacion/{idVacunacion}", gson);
                 return;
             }
 
@@ -96,6 +108,34 @@ public class VacunacionController implements HttpHandler {
         }
 
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
+    }
+
+    private void actualizarParcialVacunacion(HttpExchange exchange, String segmento) throws SQLException, IOException {
+        int idVacunacion = parsearIdVacunacion(segmento);
+        VacunacionUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, VacunacionUpdateDTO.class);
+        if (dto == null) {
+            HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
+            return;
+        }
+
+        Vacunacion vacunacionActualizada = vacunacionService.actualizarVacunacion(idVacunacion, dto);
+        HttpUtils.enviarJson(exchange, 200, VacunacionResponseDTO.desdeEntidad(vacunacionActualizada), gson);
+    }
+
+    private int parsearIdVacunacion(String segmento) {
+        try {
+            return Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El idVacunacion debe ser un entero válido");
+        }
+    }
+
+    private String quitarBarraFinal(String segmento) {
+        String resultado = segmento;
+        while (resultado.endsWith("/")) {
+            resultado = resultado.substring(0, resultado.length() - 1);
+        }
+        return resultado;
     }
 
     private void registrarVacunacion(HttpExchange exchange) throws SQLException, IOException {

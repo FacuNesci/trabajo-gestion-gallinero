@@ -66,6 +66,37 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
     }
 
     /**
+     * Actualiza un gasto general existente dentro de una transacción explícita.
+     *
+     * @param gasto Entidad {@link GastoGeneral} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(GastoGeneral gasto) throws SQLException {
+        String update = "UPDATE gasto_general SET fecha_gasto = ?, descripcion_gasto = ?, monto = ? WHERE id_gasto = ?";
+
+        try (Connection conexion = DatabaseConfig.getConnection()) {
+            conexion.setAutoCommit(false);
+            try (PreparedStatement ps = conexion.prepareStatement(update)) {
+                ps.setDate(1, Date.valueOf(gasto.getFechaGasto()));
+                ps.setString(2, gasto.getDescripcion());
+                ps.setBigDecimal(3, gasto.getMonto());
+                ps.setInt(4, gasto.getIdGasto());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    conexion.rollback();
+                    throw new SQLException("No existe un gasto registrado con el ID: " + gasto.getIdGasto());
+                }
+                conexion.commit();
+            } catch (SQLException e) {
+                conexion.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando no existe un gasto con el identificador indicado.

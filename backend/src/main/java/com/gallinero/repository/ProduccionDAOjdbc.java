@@ -68,6 +68,45 @@ public class ProduccionDAOjdbc implements ProduccionDAO {
     }
 
     /**
+     * Actualiza la recolección diaria de un lote dentro de una transacción explícita.
+     *
+     * @param produccion Entidad {@link Produccion} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(Produccion produccion) throws SQLException {
+        String update = "UPDATE produccion SET cantidad_maples = ?, cantidad_huevos = ?, cantidad_jumbo = ?, "
+                + "cantidad_extra = ?, cantidad_grande = ?, cantidad_mediano = ?, cantidad_medianito = ?, "
+                + "cantidad_prepostura = ? WHERE fecha_produccion = ? AND nro_lote = ?";
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(update)) {
+                ps.setBigDecimal(1, produccion.getCantidadMaples());
+                ps.setInt(2, produccion.getCantidadHuevos());
+                ps.setBigDecimal(3, produccion.getMaplesJumbo());
+                ps.setBigDecimal(4, produccion.getMaplesExtra());
+                ps.setBigDecimal(5, produccion.getMaplesGrande());
+                ps.setBigDecimal(6, produccion.getMaplesMediano());
+                ps.setBigDecimal(7, produccion.getMaplesMedianito());
+                ps.setBigDecimal(8, produccion.getMaplesPrepostura());
+                ps.setDate(9, Date.valueOf(produccion.getFechaProduccion()));
+                ps.setInt(10, produccion.getNroLote());
+
+                int filasAfectadas = ps.executeUpdate();
+                if (filasAfectadas == 0) {
+                    connection.rollback();
+                    throw new SQLException("No existe una producción registrada para ese lote en la fecha indicada.");
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando no existe una producción cargada

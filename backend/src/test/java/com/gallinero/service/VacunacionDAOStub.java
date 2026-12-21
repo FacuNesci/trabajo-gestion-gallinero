@@ -66,6 +66,23 @@ public class VacunacionDAOStub implements VacunacionDAO {
         return resultado;
     }
 
+    @Override
+    public void actualizar(Vacunacion vacunacion) throws SQLException {
+        for (int i = 0; i < vacunaciones.size(); i++) {
+            Vacunacion guardada = vacunaciones.get(i);
+            if (guardada.getIdVacunacion() == vacunacion.getIdVacunacion()) {
+                guardada.setNroLote(vacunacion.getNroLote());
+                guardada.setFechaVacunacion(vacunacion.getFechaVacunacion());
+                guardada.setTipoVacuna(vacunacion.getTipoVacuna());
+                guardada.setDosisOVia(vacunacion.getDosisOVia());
+                guardada.setProximaFecha(vacunacion.getProximaFecha());
+                guardada.setObservaciones(vacunacion.getObservaciones());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe una vacunación registrada con el ID: " + vacunacion.getIdVacunacion());
+    }
+
     public void agregarVacunacion(Vacunacion vacunacion) {
         Vacunacion copia = copiarVacunacion(vacunacion);
         if (copia.getIdVacunacion() <= 0) {

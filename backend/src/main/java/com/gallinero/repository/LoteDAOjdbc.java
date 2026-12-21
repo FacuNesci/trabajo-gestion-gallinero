@@ -148,6 +148,17 @@ public class LoteDAOjdbc implements LoteDAO{
     }
 
     /**
+     * Actualiza un lote existente delegando en la sentencia de actualización completa.
+     *
+     * @param lote Entidad {@link Lote} con los valores finales a persistir.
+     * @throws SQLException Si ocurre un error al actualizar la base de datos.
+     */
+    @Override
+    public void actualizar(Lote lote) throws SQLException {
+        actualizarLote(lote);
+    }
+
+    /**
      * {@inheritDoc}
      * <p>
      * Devuelve {@link Optional#empty()} cuando la consulta no encuentra filas.

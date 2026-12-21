@@ -122,6 +122,26 @@ public class ProduccionDAOStub implements ProduccionDAO {
         return Optional.of(copiarProduccion(menor));
     }
 
+    @Override
+    public void actualizar(Produccion produccion) throws SQLException {
+        for (int i = 0; i < producciones.size(); i++) {
+            Produccion guardada = producciones.get(i);
+            if (guardada.getNroLote() == produccion.getNroLote()
+                    && guardada.getFechaProduccion().equals(produccion.getFechaProduccion())) {
+                guardada.setCantidadMaples(produccion.getCantidadMaples());
+                guardada.setCantidadHuevos(produccion.getCantidadHuevos());
+                guardada.setMaplesJumbo(produccion.getMaplesJumbo());
+                guardada.setMaplesExtra(produccion.getMaplesExtra());
+                guardada.setMaplesGrande(produccion.getMaplesGrande());
+                guardada.setMaplesMediano(produccion.getMaplesMediano());
+                guardada.setMaplesMedianito(produccion.getMaplesMedianito());
+                guardada.setMaplesPrepostura(produccion.getMaplesPrepostura());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No existe una producción registrada para ese lote en la fecha indicada");
+    }
+
     public void agregarProduccion(Produccion produccion) {
         producciones.add(copiarProduccion(produccion));
     }
