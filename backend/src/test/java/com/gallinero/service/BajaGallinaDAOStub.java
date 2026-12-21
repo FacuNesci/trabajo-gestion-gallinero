@@ -87,4 +87,10 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
                 baja.getMotivo()
         );
     }
+
+    @Override
+    public List<BajaGallina> listarTodas() throws SQLException {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'listarTodas'");
+    }
 }

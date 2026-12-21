@@ -183,4 +183,24 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
 
         return new Vacunacion(idVacunacion, nroLote, fechaVacunacion, tipoVacuna, dosisOVia, proximaFecha, observaciones);
     }
+
+    /**
+     * {@inheritDoc}
+     * El orden descendente por fecha_vacunacion deja primero las más recientes.
+     */
+    @Override
+    public List<Vacunacion> listarTodas() throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion ORDER BY fecha_vacunacion DESC, nro_lote ASC";
+        List<Vacunacion> list = new LinkedList<>();
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                list.add(mapearVacunacion(rs));
+            }
+        }
+        return list;
+    }
 }

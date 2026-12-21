@@ -48,4 +48,12 @@ public interface VacunacionDAO {
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
     List<Vacunacion> listarProximasVacunaciones(LocalDate fechaLimite) throws SQLException;
+
+    /**
+     * Lista todos los registros de vacunación ordenados por fecha descendente.
+     *
+     * @return Lista completa de vacunaciones registradas.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    List<Vacunacion> listarTodas() throws SQLException;
 }

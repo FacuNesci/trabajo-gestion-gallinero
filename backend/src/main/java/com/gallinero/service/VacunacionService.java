@@ -127,4 +127,29 @@ public class VacunacionService {
         LocalDate fechaLimite = LocalDate.now().plusDays(diasAnticipacion);
         return vacunacionDAO.listarProximasVacunaciones(fechaLimite);
     }
+
+    /**
+     * Lista todos los registros de vacunación ordenados por fecha descendente.
+     *
+     * @return Lista completa de vacunaciones registradas.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    public List<Vacunacion> listarTodas() throws SQLException {
+        return vacunacionDAO.listarTodas();
+    }
+
+    /**
+     * Lista las vacunaciones registradas para un lote específico.
+     *
+     * @param nroLote Número del lote a consultar.
+     * @return Lista de vacunaciones del lote ordenadas por fecha descendente.
+     * @throws IllegalArgumentException Si el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public List<Vacunacion> listarPorLote(int nroLote) throws SQLException {
+        if (loteDAO.buscarPorNumero(nroLote).isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+        return vacunacionDAO.listarPorLote(nroLote);
+    }
 }

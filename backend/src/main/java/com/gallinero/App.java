@@ -6,13 +6,17 @@ import com.gallinero.repository.BajaGallinaDAOjdbc;
 import com.gallinero.service.BajaGallinaService;
 import com.gallinero.controller.LoteController;
 import com.gallinero.controller.ProduccionController;
+import com.gallinero.controller.VacunacionController;
 import com.gallinero.model.Produccion;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.LoteDAOjdbc;
 import com.gallinero.repository.ProduccionDAO;
 import com.gallinero.repository.ProduccionDAOjdbc;
+import com.gallinero.repository.VacunacionDAO;
+import com.gallinero.repository.VacunacionDAOjdbc;
 import com.gallinero.service.LoteService;
 import com.gallinero.service.ProduccionService;
+import com.gallinero.service.VacunacionService;
 import com.gallinero.util.GsonFactory;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
@@ -49,10 +53,15 @@ public class App {
         BajaGallinaService bajaGallinaService = new BajaGallinaService(loteDAO, bajaGallinaDAO);
         BajaGallinaController bajaGallinaController = new BajaGallinaController(bajaGallinaService, gson);
 
+        VacunacionDAO vacunacionDAO = new VacunacionDAOjdbc();
+        VacunacionService vacunacionService = new VacunacionService(loteDAO, vacunacionDAO);
+        VacunacionController vacunacionController = new VacunacionController(vacunacionService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
         server.createContext("/api/produccion", produccionController);
         server.createContext("/api/bajas", bajaGallinaController);
+        server.createContext("/api/vacunacion", vacunacionController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);

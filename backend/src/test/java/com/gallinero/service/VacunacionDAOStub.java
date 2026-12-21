@@ -93,4 +93,10 @@ public class VacunacionDAOStub implements VacunacionDAO {
                 vacunacion.getObservaciones()
         );
     }
+
+    @Override
+    public List<Vacunacion> listarTodas() throws SQLException {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'listarTodas'");
+    }
 }
