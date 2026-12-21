@@ -7,6 +7,7 @@ import com.gallinero.service.BajaGallinaService;
 import com.gallinero.controller.CompraAlimentoController;
 import com.gallinero.controller.GastoGeneralController;
 import com.gallinero.controller.LoteController;
+import com.gallinero.controller.PedidoController;
 import com.gallinero.controller.ProduccionController;
 import com.gallinero.controller.VacunacionController;
 import com.gallinero.repository.CompraAlimentoDAO;
@@ -71,6 +72,7 @@ public class App {
         FinanzasService finanzasService = new FinanzasService(compraAlimentoDAO, gastoGeneralDAO, pedidoDAO);
         CompraAlimentoController compraAlimentoController = new CompraAlimentoController(finanzasService, gson);
         GastoGeneralController gastoGeneralController = new GastoGeneralController(finanzasService, gson);
+        PedidoController pedidoController = new PedidoController(finanzasService, gson);
 
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
@@ -79,6 +81,7 @@ public class App {
         server.createContext("/api/vacunacion", vacunacionController);
         server.createContext("/api/compras-alimento", compraAlimentoController);
         server.createContext("/api/gastos", gastoGeneralController);
+        server.createContext("/api/pedidos", pedidoController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);
