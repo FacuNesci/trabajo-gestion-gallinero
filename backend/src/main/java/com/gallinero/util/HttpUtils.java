@@ -17,6 +17,8 @@ import java.util.Map;
  */
 public final class HttpUtils {
 
+    private static final String PREFIJO_BEARER = "Bearer ";
+
     private HttpUtils(){
     }
 
@@ -32,7 +34,7 @@ public final class HttpUtils {
         Headers headers = exchange.getResponseHeaders();
         headers.set("Access-Control-Allow-Origin", "*");
         headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-        headers.set("Access-Control-Allow-Headers", "Content-Type");
+        headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
 
         if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
             exchange.sendResponseHeaders(204, -1);
@@ -96,5 +98,27 @@ public final class HttpUtils {
         Map<String, String> errorBody = new LinkedHashMap<>();
         errorBody.put("error", mensaje);
         enviarJson(exchange, status, errorBody, gson);
+    }
+
+    /**
+     * Lee el encabezado Authorization con formato Bearer y valida el token
+     * contra SesionManager.
+     *
+     * @param exchange Intercambio HTTP actual.
+     * @return El id_usuario de la sesión activa, o null si falta el encabezado o el token no es válido.
+     */
+    public static Integer extraerUsuarioAutenticado(HttpExchange exchange) {
+        if (exchange == null) {
+            return null;
+        }
+        String autorizacion = exchange.getRequestHeaders().getFirst("Authorization");
+        if (autorizacion == null || !autorizacion.regionMatches(true, 0, PREFIJO_BEARER, 0, PREFIJO_BEARER.length())) {
+            return null;
+        }
+        String token = autorizacion.substring(PREFIJO_BEARER.length()).trim();
+        if (token.isEmpty()) {
+            return null;
+        }
+        return SesionManager.obtenerUsuarioId(token);
     }
 }

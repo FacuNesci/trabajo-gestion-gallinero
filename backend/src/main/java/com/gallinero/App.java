@@ -1,5 +1,6 @@
 package com.gallinero;
 
+import com.gallinero.controller.AuthController;
 import com.gallinero.controller.BajaGallinaController;
 import com.gallinero.repository.BajaGallinaDAO;
 import com.gallinero.repository.BajaGallinaDAOjdbc;
@@ -23,8 +24,11 @@ import com.gallinero.repository.ProduccionDAO;
 import com.gallinero.repository.ProduccionDAOjdbc;
 import com.gallinero.repository.ReporteDAO;
 import com.gallinero.repository.ReporteDAOjdbc;
+import com.gallinero.repository.UsuarioDAO;
+import com.gallinero.repository.UsuarioDAOjdbc;
 import com.gallinero.repository.VacunacionDAO;
 import com.gallinero.repository.VacunacionDAOjdbc;
+import com.gallinero.service.AuthService;
 import com.gallinero.service.FinanzasService;
 import com.gallinero.service.LoteService;
 import com.gallinero.service.ProduccionService;
@@ -82,6 +86,10 @@ public class App {
         ReporteService reporteService = new ReporteService(reporteDAO);
         ReporteController reporteController = new ReporteController(reporteService, gson);
 
+        UsuarioDAO usuarioDAO = new UsuarioDAOjdbc();
+        AuthService authService = new AuthService(usuarioDAO);
+        AuthController authController = new AuthController(authService, gson);
+
         server.createContext("/health", App::handleHealth);
         server.createContext("/api/lotes", new LoteController(loteService, gson)); // registro de rutas
         server.createContext("/api/produccion", produccionController);
@@ -91,6 +99,7 @@ public class App {
         server.createContext("/api/gastos", gastoGeneralController);
         server.createContext("/api/pedidos", pedidoController);
         server.createContext("/api/reportes", reporteController);
+        server.createContext("/api/auth", authController);
 
         server.start();
         System.out.println("API Gallinero escuchando en http://localhost:" + port);
