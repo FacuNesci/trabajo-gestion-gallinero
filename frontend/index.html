@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Gallinero</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="vistaLogin" class="pantalla-login">
+        <main class="tarjeta-login">
+            <div class="marca-login">
+                <span class="marca-sello">GG</span>
+                <div>
+                    <h1>Gestión de Gallinero</h1>
+                    <p>Lotes, producción y finanzas en un solo lugar</p>
+                </div>
+            </div>
+
+            <div class="pestanas" role="tablist" aria-label="Acceso">
+                <button type="button" id="pestanaLogin" class="pestana activa" role="tab" aria-selected="true">Iniciar sesión</button>
+                <button type="button" id="pestanaRegistro" class="pestana" role="tab" aria-selected="false">Registrarse</button>
+            </div>
+
+            <div id="mensajeAuth" class="mensaje" role="status" aria-live="polite" hidden></div>
+
+            <form id="formLogin" class="formulario">
+                <div class="campo">
+                    <label for="loginEmail">Correo electrónico</label>
+                    <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="admin@gallinero.local" required>
+                </div>
+                <div class="campo">
+                    <label for="loginPassword">Contraseña</label>
+                    <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+                </div>
+                <button type="submit" id="btnLogin" class="boton primario ancho">Ingresar</button>
+            </form>
+
+            <form id="formRegistro" class="formulario" hidden>
+                <div class="campo">
+                    <label for="registroNombre">Nombre</label>
+                    <input id="registroNombre" name="nombre" type="text" autocomplete="name" placeholder="Tu nombre" required>
+                </div>
+                <div class="campo">
+                    <label for="registroEmail">Correo electrónico</label>
+                    <input id="registroEmail" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required>
+                </div>
+                <div class="campo">
+                    <label for="registroPassword">Contraseña</label>
+                    <input id="registroPassword" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 4 caracteres" required>
+                </div>
+                <button type="submit" id="btnRegistro" class="boton primario ancho">Crear cuenta</button>
+            </form>
+        </main>
+    </div>
+
+    <div id="vistaApp" class="pantalla-app" hidden>
+        <header class="barra-superior">
+            <div class="barra-marca">
+                <span class="marca-sello pequeño">GG</span>
+                <span>Gestión de Gallinero</span>
+            </div>
+            <div class="barra-usuario">
+                <span id="nombreUsuario" class="nombre-usuario"></span>
+                <button type="button" id="btnCerrarSesion" class="boton secundario">Cerrar sesión</button>
+            </div>
+        </header>
+        <main id="contenido" class="contenido"></main>
+    </div>
+    <script>
+        window.GALLINERO_API_URL = "http://localhost:8080";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

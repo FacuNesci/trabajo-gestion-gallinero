@@ -28,6 +28,7 @@ import java.util.Objects;
  * Controlador HTTP para gestionar el recurso /api/produccion.
  * Rutas soportadas:
  * - GET /api/produccion: lista la producción con filtros opcionales.
+ * - GET /api/produccion/curva-postura/{nroLote}: devuelve la serie real e ideal de postura para un lote.
  * - POST /api/produccion: registra la producción diaria de un lote.
  * - PATCH /api/produccion/{fechaProduccion}: actualiza parcialmente una producción por fecha y lote.
  *   Requiere el parámetro de consulta nroLote para identificar el registro.
@@ -71,6 +72,16 @@ public class ProduccionController implements HttpHandler {
                 return;
             }
 
+            if (path.startsWith("/api/produccion/curva-postura/")) {
+                if (!"GET".equalsIgnoreCase(method)) {
+                    HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/produccion/curva-postura/{nroLote}", gson);
+                    return;
+                }
+                String segmento = quitarBarraFinal(path.substring("/api/produccion/curva-postura/".length()));
+                obtenerCurvaPostura(exchange, segmento, idUsuario);
+                return;
+            }
+
             if (path.startsWith("/api/produccion/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/produccion/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
@@ -92,6 +103,19 @@ public class ProduccionController implements HttpHandler {
         } catch (Exception e) {
             HttpUtils.enviarError(exchange, 500, "Error interno del servidor", gson);
         }
+    }
+
+    private void obtenerCurvaPostura(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
+        int nroLote;
+        try {
+            nroLote = Integer.parseInt(segmento.trim());
+        } catch (NumberFormatException e) {
+            HttpUtils.enviarError(exchange, 400, "El número de lote debe ser un entero válido", gson);
+            return;
+        }
+
+        List<com.gallinero.dto.PuntoCurvaPosturaDTO> respuesta = produccionService.obtenerCurvaPostura(idUsuario, nroLote);
+        HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
     private void listarProduccion(HttpExchange exchange, int idUsuario) throws SQLException, IOException {

@@ -17,6 +17,7 @@ import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -466,6 +467,112 @@ public class ProduccionService {
         }
         validarExistenciaLote(idUsuario, nroLote);
         return produccionDAO.buscarPorFechaYLote(idUsuario, fecha, nroLote);
+    }
+
+    /**
+     * Construye la serie de postura real e ideal para un lote.
+     * Cuando existen registros de producción, devuelve un punto por cada fecha registrada
+     * con el porcentaje real, el ideal según la raza y la diferencia. Cuando no existen
+     * registros, devuelve puntos semanales con la curva ideal desde la semana 0 hasta la
+     * edad actual del lote para permitir visualizar la referencia esperada.
+     *
+     * @param idUsuario Identificador del usuario propietario del lote.
+     * @param nroLote   Número del lote a consultar.
+     * @return Lista de puntos de la curva de postura ordenados cronológicamente.
+     * @throws IllegalArgumentException Si el lote no existe.
+     * @throws SQLException             Si ocurre un error al consultar los datos.
+     */
+    public List<com.gallinero.dto.PuntoCurvaPosturaDTO> obtenerCurvaPostura(int idUsuario, int nroLote) throws SQLException {
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, nroLote);
+        if (loteOpcional.isEmpty()) {
+            throw new IllegalArgumentException("El número de lote debe existir.");
+        }
+
+        Lote lote = loteOpcional.get();
+        CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(lote.getRaza());
+        EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
+        List<Produccion> registros = produccionDAO.listarPorLote(idUsuario, nroLote);
+        List<com.gallinero.dto.PuntoCurvaPosturaDTO> puntos = new ArrayList<com.gallinero.dto.PuntoCurvaPosturaDTO>();
+
+        if (registros.isEmpty()) {
+            LocalDate fechaReferencia = LocalDate.now();
+            if (fechaReferencia.isBefore(lote.getFechaNacimiento())) {
+                fechaReferencia = lote.getFechaNacimiento();
+            }
+            int semanaActual = (int) ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaReferencia);
+            if (semanaActual > 100) {
+                semanaActual = 100;
+            }
+            int semana = 0;
+            while (semana <= semanaActual) {
+                BigDecimal ideal = contexto.obtenerPorcentajeEsperado(semana);
+                puntos.add(new com.gallinero.dto.PuntoCurvaPosturaDTO(null, semana, null, ideal.doubleValue(), null, "SIN_DATOS_REALES"));
+                semana++;
+            }
+            return puntos;
+        }
+
+        List<Produccion> ordenados = new ArrayList<Produccion>(registros);
+        ordenarProduccionesPorFechaAsc(ordenados);
+
+        for (Produccion produccion : ordenados) {
+            int semanaVida = (int) ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), produccion.getFechaProduccion());
+            if (semanaVida < 0) {
+                semanaVida = 0;
+            }
+            BigDecimal ideal = contexto.obtenerPorcentajeEsperado(semanaVida);
+            Double posturaReal = null;
+            Double diferencia = null;
+            String estado = "SIN_DATOS_REALES";
+            if (lote.getCantGallinasActual() > 0) {
+                double real = (produccion.getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
+                posturaReal = Double.valueOf(real);
+                diferencia = Double.valueOf(real - ideal.doubleValue());
+                estado = clasificarEstado(ideal, real);
+            }
+            puntos.add(new com.gallinero.dto.PuntoCurvaPosturaDTO(
+                    produccion.getFechaProduccion(),
+                    semanaVida,
+                    posturaReal,
+                    ideal.doubleValue(),
+                    diferencia,
+                    estado
+            ));
+        }
+
+        return puntos;
+    }
+
+    private void ordenarProduccionesPorFechaAsc(List<Produccion> producciones) {
+        int i = 0;
+        while (i < producciones.size()) {
+            int j = i + 1;
+            while (j < producciones.size()) {
+                LocalDate fechaI = producciones.get(i).getFechaProduccion();
+                LocalDate fechaJ = producciones.get(j).getFechaProduccion();
+                if (fechaI != null && fechaJ != null && fechaI.isAfter(fechaJ)) {
+                    Produccion temporal = producciones.get(i);
+                    producciones.set(i, producciones.get(j));
+                    producciones.set(j, temporal);
+                }
+                j++;
+            }
+            i++;
+        }
+    }
+
+    private String clasificarEstado(BigDecimal posturaIdeal, double posturaReal) {
+        if (posturaIdeal.compareTo(BigDecimal.ZERO) <= 0) {
+            return "SIN_POSTURA_ESPERADA";
+        }
+        BigDecimal diferencia = BigDecimal.valueOf(posturaReal).subtract(posturaIdeal);
+        if (diferencia.compareTo(new BigDecimal("-5.00")) >= 0) {
+            return "OPTIMO";
+        }
+        if (diferencia.compareTo(new BigDecimal("-12.00")) >= 0) {
+            return "ALERTA";
+        }
+        return "CRITICO";
     }
 
     private double calcularPosturaDiariaConLote(int idUsuario, Lote lote, LocalDate fecha) throws SQLException {
