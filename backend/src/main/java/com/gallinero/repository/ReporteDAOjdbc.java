@@ -27,41 +27,43 @@ import java.util.List;
 public class ReporteDAOjdbc implements ReporteDAO {
 
     private static final String SQL_INGRESOS_MENSUALES = "SELECT anio, mes, cantidad_pedidos, total_ingresos, total_maples "
-            + "FROM gallinero.v_ingresos_mensuales ORDER BY anio, mes";
+            + "FROM gallinero.v_ingresos_mensuales WHERE id_usuario = ? ORDER BY anio, mes";
 
     private static final String SQL_EGRESOS_ALIMENTO_MENSUAL = "SELECT anio, mes, cantidad_compras, suma_bolsas, precio_alimentos "
-            + "FROM gallinero.v_egresos_alimento_mensual ORDER BY anio, mes";
+            + "FROM gallinero.v_egresos_alimento_mensual WHERE id_usuario = ? ORDER BY anio, mes";
 
     private static final String SQL_GASTOS_GENERALES_MENSUAL = "SELECT anio, mes, cantidad_registros, total_gastado "
-            + "FROM gallinero.v_gastos_generales_mensual ORDER BY anio, mes";
+            + "FROM gallinero.v_gastos_generales_mensual WHERE id_usuario = ? ORDER BY anio, mes";
 
     private static final String SQL_VENTAS_POR_TIPO_MAPLE = "SELECT tipo_maple_pedido, cantidad_pedidos, total_maples, ingreso_total "
-            + "FROM gallinero.v_ventas_por_tipo_maple ORDER BY tipo_maple_pedido";
+            + "FROM gallinero.v_ventas_por_tipo_maple WHERE id_usuario = ? ORDER BY tipo_maple_pedido";
 
     private static final String SQL_RESUMEN_PRODUCTIVO_POR_LOTE = "SELECT nro_lote, fecha_nacimiento, raza, "
             + "cantidad_gallinas_inicial, cant_gallinas_actual, cant_registrados, cant_huvos, cant_maples, promedio_huevos "
-            + "FROM gallinero.v_resumen_productivo_por_lote ORDER BY nro_lote";
+            + "FROM gallinero.v_resumen_productivo_por_lote WHERE id_usuario = ? ORDER BY nro_lote";
 
     private static final String SQL_ESTADO_SANITARIO_LOTES = "SELECT nro_lote, cantidad_gallinas_inicial, "
             + "cant_gallinas_actual, eventos_baja, total_bajas "
-            + "FROM gallinero.v_estado_sanitario_lotes ORDER BY nro_lote";
+            + "FROM gallinero.v_estado_sanitario_lotes WHERE id_usuario = ? ORDER BY nro_lote";
 
     private static final String SQL_BALANCE_MENSUAL = "SELECT anio, mes, total_ingresos, total_alimento, "
             + "total_gastos_generales, balance_neto "
-            + "FROM gallinero.v_balance_mensual ORDER BY anio, mes";
+            + "FROM gallinero.v_balance_mensual WHERE id_usuario = ? ORDER BY anio, mes";
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public List<IngresosMensualesDTO> listarIngresosMensuales() throws SQLException {
+    public List<IngresosMensualesDTO> listarIngresosMensuales(int idUsuario) throws SQLException {
         List<IngresosMensualesDTO> lista = new LinkedList<IngresosMensualesDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_INGRESOS_MENSUALES);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearIngresosMensuales(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_INGRESOS_MENSUALES)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearIngresosMensuales(rs));
+                }
             }
         }
         return lista;
@@ -71,14 +73,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<EgresosAlimentoMensualDTO> listarEgresosAlimentoMensual() throws SQLException {
+    public List<EgresosAlimentoMensualDTO> listarEgresosAlimentoMensual(int idUsuario) throws SQLException {
         List<EgresosAlimentoMensualDTO> lista = new LinkedList<EgresosAlimentoMensualDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_EGRESOS_ALIMENTO_MENSUAL);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearEgresosAlimentoMensual(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_EGRESOS_ALIMENTO_MENSUAL)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearEgresosAlimentoMensual(rs));
+                }
             }
         }
         return lista;
@@ -88,14 +92,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<GastosGeneralesMensualDTO> listarGastosGeneralesMensual() throws SQLException {
+    public List<GastosGeneralesMensualDTO> listarGastosGeneralesMensual(int idUsuario) throws SQLException {
         List<GastosGeneralesMensualDTO> lista = new LinkedList<GastosGeneralesMensualDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_GASTOS_GENERALES_MENSUAL);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearGastosGeneralesMensual(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_GASTOS_GENERALES_MENSUAL)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearGastosGeneralesMensual(rs));
+                }
             }
         }
         return lista;
@@ -105,14 +111,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<VentasPorTipoMapleDTO> listarVentasPorTipoMaple() throws SQLException {
+    public List<VentasPorTipoMapleDTO> listarVentasPorTipoMaple(int idUsuario) throws SQLException {
         List<VentasPorTipoMapleDTO> lista = new LinkedList<VentasPorTipoMapleDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_VENTAS_POR_TIPO_MAPLE);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearVentasPorTipoMaple(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_VENTAS_POR_TIPO_MAPLE)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearVentasPorTipoMaple(rs));
+                }
             }
         }
         return lista;
@@ -122,14 +130,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<ResumenProductivoLoteDTO> listarResumenProductivoPorLote() throws SQLException {
+    public List<ResumenProductivoLoteDTO> listarResumenProductivoPorLote(int idUsuario) throws SQLException {
         List<ResumenProductivoLoteDTO> lista = new LinkedList<ResumenProductivoLoteDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_RESUMEN_PRODUCTIVO_POR_LOTE);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearResumenProductivoLote(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_RESUMEN_PRODUCTIVO_POR_LOTE)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearResumenProductivoLote(rs));
+                }
             }
         }
         return lista;
@@ -139,14 +149,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<EstadoSanitarioLoteDTO> listarEstadoSanitarioLotes() throws SQLException {
+    public List<EstadoSanitarioLoteDTO> listarEstadoSanitarioLotes(int idUsuario) throws SQLException {
         List<EstadoSanitarioLoteDTO> lista = new LinkedList<EstadoSanitarioLoteDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_ESTADO_SANITARIO_LOTES);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearEstadoSanitarioLote(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_ESTADO_SANITARIO_LOTES)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearEstadoSanitarioLote(rs));
+                }
             }
         }
         return lista;
@@ -156,14 +168,16 @@ public class ReporteDAOjdbc implements ReporteDAO {
      * {@inheritDoc}
      */
     @Override
-    public List<BalanceMensualDTO> listarBalanceMensual() throws SQLException {
+    public List<BalanceMensualDTO> listarBalanceMensual(int idUsuario) throws SQLException {
         List<BalanceMensualDTO> lista = new LinkedList<BalanceMensualDTO>();
 
         try (Connection conexion = DatabaseConfig.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(SQL_BALANCE_MENSUAL);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearBalanceMensual(rs));
+             PreparedStatement ps = conexion.prepareStatement(SQL_BALANCE_MENSUAL)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearBalanceMensual(rs));
+                }
             }
         }
         return lista;

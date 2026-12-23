@@ -6,7 +6,9 @@ import com.gallinero.repository.ProduccionDAO;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,15 +16,16 @@ import java.util.Optional;
  */
 public class ProduccionDAOStub implements ProduccionDAO {
 
-    private final List<Produccion> producciones = new ArrayList<Produccion>();
+    private final Map<Integer, List<Produccion>> produccionesPorUsuario = new HashMap<Integer, List<Produccion>>();
 
     @Override
-    public void insertarProduccion(Produccion produccion) throws SQLException {
-        producciones.add(copiarProduccion(produccion));
+    public void insertarProduccion(int idUsuario, Produccion produccion) throws SQLException {
+        obtenerProducciones(idUsuario).add(copiarProduccion(produccion));
     }
 
     @Override
-    public Optional<Produccion> buscarPorFechaYLote(LocalDate fecha, int nroLote) throws SQLException {
+    public Optional<Produccion> buscarPorFechaYLote(int idUsuario, LocalDate fecha, int nroLote) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
             if (produccion.getNroLote() == nroLote && produccion.getFechaProduccion().equals(fecha)) {
@@ -33,7 +36,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public List<Produccion> listarTodas() throws SQLException {
+    public List<Produccion> listarTodas(int idUsuario) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         List<Produccion> copia = new ArrayList<Produccion>();
         for (int i = 0; i < producciones.size(); i++) {
             copia.add(copiarProduccion(producciones.get(i)));
@@ -42,7 +46,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<Produccion> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         List<Produccion> resultado = new ArrayList<Produccion>();
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
@@ -57,7 +62,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public List<Produccion> listarPorLote(int nroLote) throws SQLException {
+    public List<Produccion> listarPorLote(int idUsuario, int nroLote) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         List<Produccion> resultado = new ArrayList<Produccion>();
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
@@ -69,7 +75,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public List<Produccion> listarPorLoteYRangoFechas(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<Produccion> listarPorLoteYRangoFechas(int idUsuario, int nroLote, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         List<Produccion> resultado = new ArrayList<Produccion>();
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
@@ -87,7 +94,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public Optional<Produccion> obtenerMayorProduccion(int nroLote) throws SQLException {
+    public Optional<Produccion> obtenerMayorProduccion(int idUsuario, int nroLote) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         Produccion mayor = null;
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
@@ -105,7 +113,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public Optional<Produccion> obtenerMenorProduccion(int nroLote) throws SQLException {
+    public Optional<Produccion> obtenerMenorProduccion(int idUsuario, int nroLote) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         Produccion menor = null;
         for (int i = 0; i < producciones.size(); i++) {
             Produccion produccion = producciones.get(i);
@@ -123,7 +132,8 @@ public class ProduccionDAOStub implements ProduccionDAO {
     }
 
     @Override
-    public void actualizar(Produccion produccion) throws SQLException {
+    public void actualizar(int idUsuario, Produccion produccion) throws SQLException {
+        List<Produccion> producciones = obtenerProducciones(idUsuario);
         for (int i = 0; i < producciones.size(); i++) {
             Produccion guardada = producciones.get(i);
             if (guardada.getNroLote() == produccion.getNroLote()
@@ -142,8 +152,17 @@ public class ProduccionDAOStub implements ProduccionDAO {
         throw new IllegalArgumentException("No existe una producción registrada para ese lote en la fecha indicada");
     }
 
-    public void agregarProduccion(Produccion produccion) {
-        producciones.add(copiarProduccion(produccion));
+    public void agregarProduccion(int idUsuario, Produccion produccion) {
+        obtenerProducciones(idUsuario).add(copiarProduccion(produccion));
+    }
+
+    private List<Produccion> obtenerProducciones(int idUsuario) {
+        List<Produccion> producciones = produccionesPorUsuario.get(idUsuario);
+        if (producciones == null) {
+            producciones = new ArrayList<Produccion>();
+            produccionesPorUsuario.put(idUsuario, producciones);
+        }
+        return producciones;
     }
 
     private Produccion copiarProduccion(Produccion produccion) {

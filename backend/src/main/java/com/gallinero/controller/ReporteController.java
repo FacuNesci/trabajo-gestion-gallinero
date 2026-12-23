@@ -62,6 +62,12 @@ public class ReporteController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -78,7 +84,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_INGRESOS_MENSUALES)) {
                     return;
                 }
-                listarIngresosMensuales(exchange);
+                listarIngresosMensuales(exchange, idUsuario);
                 return;
             }
 
@@ -86,7 +92,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_EGRESOS_ALIMENTO)) {
                     return;
                 }
-                listarEgresosAlimento(exchange);
+                listarEgresosAlimento(exchange, idUsuario);
                 return;
             }
 
@@ -94,7 +100,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_GASTOS_GENERALES)) {
                     return;
                 }
-                listarGastosGenerales(exchange);
+                listarGastosGenerales(exchange, idUsuario);
                 return;
             }
 
@@ -102,7 +108,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_VENTAS_POR_MAPLE)) {
                     return;
                 }
-                listarVentasPorMaple(exchange);
+                listarVentasPorMaple(exchange, idUsuario);
                 return;
             }
 
@@ -110,7 +116,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_RESUMEN_PRODUCTIVO_LOTES)) {
                     return;
                 }
-                listarResumenProductivoLotes(exchange);
+                listarResumenProductivoLotes(exchange, idUsuario);
                 return;
             }
 
@@ -118,7 +124,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_ESTADO_SANITARIO_LOTES)) {
                     return;
                 }
-                listarEstadoSanitarioLotes(exchange);
+                listarEstadoSanitarioLotes(exchange, idUsuario);
                 return;
             }
 
@@ -126,7 +132,7 @@ public class ReporteController implements HttpHandler {
                 if (!validarGet(exchange, method, SUBRUTA_BALANCE_MENSUAL)) {
                     return;
                 }
-                listarBalanceMensual(exchange);
+                listarBalanceMensual(exchange, idUsuario);
                 return;
             }
 
@@ -155,38 +161,38 @@ public class ReporteController implements HttpHandler {
         return resultado;
     }
 
-    private void listarIngresosMensuales(HttpExchange exchange) throws SQLException, IOException {
-        List<IngresosMensualesDTO> respuesta = reporteService.listarIngresosMensuales();
+    private void listarIngresosMensuales(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<IngresosMensualesDTO> respuesta = reporteService.listarIngresosMensuales(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarEgresosAlimento(HttpExchange exchange) throws SQLException, IOException {
-        List<EgresosAlimentoMensualDTO> respuesta = reporteService.listarEgresosAlimentoMensual();
+    private void listarEgresosAlimento(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<EgresosAlimentoMensualDTO> respuesta = reporteService.listarEgresosAlimentoMensual(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarGastosGenerales(HttpExchange exchange) throws SQLException, IOException {
-        List<GastosGeneralesMensualDTO> respuesta = reporteService.listarGastosGeneralesMensual();
+    private void listarGastosGenerales(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<GastosGeneralesMensualDTO> respuesta = reporteService.listarGastosGeneralesMensual(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarVentasPorMaple(HttpExchange exchange) throws SQLException, IOException {
-        List<VentasPorTipoMapleDTO> respuesta = reporteService.listarVentasPorTipoMaple();
+    private void listarVentasPorMaple(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<VentasPorTipoMapleDTO> respuesta = reporteService.listarVentasPorTipoMaple(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarResumenProductivoLotes(HttpExchange exchange) throws SQLException, IOException {
-        List<ResumenProductivoLoteDTO> respuesta = reporteService.listarResumenProductivoPorLote();
+    private void listarResumenProductivoLotes(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<ResumenProductivoLoteDTO> respuesta = reporteService.listarResumenProductivoPorLote(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarEstadoSanitarioLotes(HttpExchange exchange) throws SQLException, IOException {
-        List<EstadoSanitarioLoteDTO> respuesta = reporteService.listarEstadoSanitarioLotes();
+    private void listarEstadoSanitarioLotes(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<EstadoSanitarioLoteDTO> respuesta = reporteService.listarEstadoSanitarioLotes(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void listarBalanceMensual(HttpExchange exchange) throws SQLException, IOException {
-        List<BalanceMensualDTO> respuesta = reporteService.listarBalanceMensual();
+    private void listarBalanceMensual(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<BalanceMensualDTO> respuesta = reporteService.listarBalanceMensual(idUsuario);
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 }

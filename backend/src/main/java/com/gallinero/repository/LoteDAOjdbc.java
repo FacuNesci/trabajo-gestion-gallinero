@@ -37,16 +37,17 @@ public class LoteDAOjdbc implements LoteDAO{
      * </p>
      */
     @Override
-    public void insertarLote(Lote lote) throws SQLException {
-        String insert = "INSERT INTO lote (nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual, raza) VALUES (?, ?, ?, ?, ?)";
+    public void insertarLote(int idUsuario, Lote lote) throws SQLException {
+        String insert = "INSERT INTO lote (id_usuario, nro_lote, fecha_nacimiento, cantidad_gallinas_inicial, cant_gallinas_actual, raza) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement ps = conexion.prepareStatement(insert)) {
-                ps.setInt(1, lote.getNroLote());
-                ps.setDate(2, java.sql.Date.valueOf(lote.getFechaNacimiento()));
-                ps.setInt(3, lote.getCantidadGallinasInicial());
-                ps.setInt(4, lote.getCantGallinasActual());
-                ps.setString(5, lote.getRaza());
+                ps.setInt(1, idUsuario);
+                ps.setInt(2, lote.getNroLote());
+                ps.setDate(3, java.sql.Date.valueOf(lote.getFechaNacimiento()));
+                ps.setInt(4, lote.getCantidadGallinasInicial());
+                ps.setInt(5, lote.getCantGallinasActual());
+                ps.setString(6, lote.getRaza());
 
                 ps.executeUpdate();
                 conexion.commit();
@@ -66,15 +67,19 @@ public class LoteDAOjdbc implements LoteDAO{
      * </p>
      */
     @Override
-    public List<Lote> listarLotes() throws SQLException {
+    public List<Lote> listarLotes(int idUsuario) throws SQLException {
         List<Lote> lista = new ArrayList<>();
 
-        String query = "SELECT " + COLUMNAS + " FROM lote ORDER BY nro_lote";
+        String query = "SELECT " + COLUMNAS + " FROM lote WHERE id_usuario = ? ORDER BY nro_lote";
 
-        try (Connection connection = DatabaseConfig.getConnection(); PreparedStatement ps = connection.prepareStatement(query); ResultSet rs = ps.executeQuery()) {
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            while (rs.next()) {
-                lista.add(mapearLote(rs));
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearLote(rs));
+                }
             }
         }
 
@@ -91,14 +96,15 @@ public class LoteDAOjdbc implements LoteDAO{
      * </p>
      */
     @Override
-    public void actualizarCantidades(int nroLote, int nuevaCantidad) throws SQLException {
-        String update = "UPDATE lote SET cant_gallinas_actual = ? WHERE nro_lote = ?";
+    public void actualizarCantidades(int idUsuario, int nroLote, int nuevaCantidad) throws SQLException {
+        String update = "UPDATE lote SET cant_gallinas_actual = ? WHERE nro_lote = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(update)) {
                 ps.setInt(1, nuevaCantidad);
                 ps.setInt(2, nroLote);
+                ps.setInt(3, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -122,8 +128,8 @@ public class LoteDAOjdbc implements LoteDAO{
      * </p>
      */
     @Override
-    public void actualizarLote(Lote lote) throws SQLException {
-        String update = "UPDATE lote SET fecha_nacimiento = ?, cantidad_gallinas_inicial = ?, cant_gallinas_actual = ?, raza = ? WHERE nro_lote = ?";
+    public void actualizarLote(int idUsuario, Lote lote) throws SQLException {
+        String update = "UPDATE lote SET fecha_nacimiento = ?, cantidad_gallinas_inicial = ?, cant_gallinas_actual = ?, raza = ? WHERE nro_lote = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
@@ -133,6 +139,7 @@ public class LoteDAOjdbc implements LoteDAO{
                 ps.setInt(3, lote.getCantGallinasActual());
                 ps.setString(4, lote.getRaza());
                 ps.setInt(5, lote.getNroLote());
+                ps.setInt(6, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -150,12 +157,13 @@ public class LoteDAOjdbc implements LoteDAO{
     /**
      * Actualiza un lote existente delegando en la sentencia de actualización completa.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param lote Entidad {@link Lote} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(Lote lote) throws SQLException {
-        actualizarLote(lote);
+    public void actualizar(int idUsuario, Lote lote) throws SQLException {
+        actualizarLote(idUsuario, lote);
     }
 
     /**
@@ -165,13 +173,14 @@ public class LoteDAOjdbc implements LoteDAO{
      * </p>
      */
     @Override
-    public Optional<Lote> buscarPorNumero(int nroLote) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM lote WHERE nro_lote = ?";
+    public Optional<Lote> buscarPorNumero(int idUsuario, int nroLote) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM lote WHERE nro_lote = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, nroLote);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearLote(rs));

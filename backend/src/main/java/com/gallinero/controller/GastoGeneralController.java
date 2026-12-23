@@ -39,6 +39,12 @@ public class GastoGeneralController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -46,11 +52,11 @@ public class GastoGeneralController implements HttpHandler {
         try {
             if ("/api/gastos".equals(path) || "/api/gastos/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarGastos(exchange);
+                    listarGastos(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarGasto(exchange);
+                    registrarGasto(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/gastos", gson);
@@ -60,7 +66,7 @@ public class GastoGeneralController implements HttpHandler {
             if (path.startsWith("/api/gastos/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/gastos/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialGasto(exchange, segmento);
+                    actualizarParcialGasto(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/gastos/{idGasto}", gson);
@@ -80,8 +86,8 @@ public class GastoGeneralController implements HttpHandler {
         }
     }
 
-    private void listarGastos(HttpExchange exchange) throws SQLException, IOException {
-        List<GastoGeneral> gastos = finanzasService.listarGastosGenerales();
+    private void listarGastos(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<GastoGeneral> gastos = finanzasService.listarGastosGenerales(idUsuario);
         List<GastoGeneralResponseDTO> respuesta = new ArrayList<GastoGeneralResponseDTO>();
         for (GastoGeneral gasto : gastos) {
             respuesta.add(GastoGeneralResponseDTO.desdeEntidad(gasto));
@@ -89,7 +95,7 @@ public class GastoGeneralController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialGasto(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialGasto(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int idGasto = parsearIdGasto(segmento);
         GastoGeneralUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, GastoGeneralUpdateDTO.class);
         if (dto == null) {
@@ -97,7 +103,7 @@ public class GastoGeneralController implements HttpHandler {
             return;
         }
 
-        GastoGeneral gastoActualizado = finanzasService.actualizarGastoGeneral(idGasto, dto);
+        GastoGeneral gastoActualizado = finanzasService.actualizarGastoGeneral(idUsuario, idGasto, dto);
         HttpUtils.enviarJson(exchange, 200, GastoGeneralResponseDTO.desdeEntidad(gastoActualizado), gson);
     }
 
@@ -117,7 +123,7 @@ public class GastoGeneralController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarGasto(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarGasto(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         GastoGeneralRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, GastoGeneralRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -135,7 +141,7 @@ public class GastoGeneralController implements HttpHandler {
                 dto.getMonto()
         );
 
-        finanzasService.registrarGastoGeneral(nuevoGasto);
+        finanzasService.registrarGastoGeneral(idUsuario, nuevoGasto);
         HttpUtils.enviarJson(exchange, 201, GastoGeneralResponseDTO.desdeEntidad(nuevoGasto), gson);
     }
 }

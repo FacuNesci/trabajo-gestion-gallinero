@@ -20,17 +20,18 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
     private static final String COLUMNAS = "id_compra, fecha_compra, tipo_alimento, cantidad_bolsas, precio_por_bolsa, proveedor";    
 
     @Override
-    public void insertarCompra(CompraAlimento compra) throws SQLException {
-        String insert = "INSERT INTO gallinero.compra_alimento(fecha_compra, tipo_alimento, cantidad_bolsas, precio_por_bolsa, proveedor) VALUES (?,?,?,?,?)";
+    public void insertarCompra(int idUsuario, CompraAlimento compra) throws SQLException {
+        String insert = "INSERT INTO gallinero.compra_alimento(id_usuario, fecha_compra, tipo_alimento, cantidad_bolsas, precio_por_bolsa, proveedor) VALUES (?,?,?,?,?,?)";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement ps = conexion.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setDate(1, Date.valueOf(compra.getFechaCompra()));
-                ps.setString(2, compra.getTipoAlimento());
-                ps.setInt(3, compra.getCantidadBolsas());
-                ps.setBigDecimal(4, compra.getPrecioPorBolsa());
-                ps.setString(5, compra.getProveedor());
+                ps.setInt(1, idUsuario);
+                ps.setDate(2, Date.valueOf(compra.getFechaCompra()));
+                ps.setString(3, compra.getTipoAlimento());
+                ps.setInt(4, compra.getCantidadBolsas());
+                ps.setBigDecimal(5, compra.getPrecioPorBolsa());
+                ps.setString(6, compra.getProveedor());
 
                 ps.executeUpdate();
 
@@ -53,13 +54,14 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
     /**
      * Actualiza una compra de alimento existente dentro de una transacción explícita.
      *
+     * @param idUsuario Identificador del usuario propietario de la compra.
      * @param compra Entidad {@link CompraAlimento} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(CompraAlimento compra) throws SQLException {
+    public void actualizar(int idUsuario, CompraAlimento compra) throws SQLException {
         String update = "UPDATE gallinero.compra_alimento SET fecha_compra = ?, tipo_alimento = ?, "
-                + "cantidad_bolsas = ?, precio_por_bolsa = ?, proveedor = ? WHERE id_compra = ?";
+                + "cantidad_bolsas = ?, precio_por_bolsa = ?, proveedor = ? WHERE id_compra = ? AND id_usuario = ?";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
@@ -70,6 +72,7 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
                 ps.setBigDecimal(4, compra.getPrecioPorBolsa());
                 ps.setString(5, compra.getProveedor());
                 ps.setInt(6, compra.getIdCompra());
+                ps.setInt(7, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -85,13 +88,14 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
     }
 
     @Override
-    public Optional<CompraAlimento> buscarPorId(int idCompra) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM compra_alimento WHERE id_compra = ?";
+    public Optional<CompraAlimento> buscarPorId(int idUsuario, int idCompra) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM compra_alimento WHERE id_compra = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, idCompra);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearCompraAlimento(rs));
@@ -103,16 +107,18 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
     
 
     @Override
-    public List<CompraAlimento> listarTodas() throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.compra_alimento ORDER BY fecha_compra DESC, id_compra DESC";
+    public List<CompraAlimento> listarTodas(int idUsuario) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.compra_alimento WHERE id_usuario = ? ORDER BY fecha_compra DESC, id_compra DESC";
         List<CompraAlimento> lista = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            while (rs.next()) {
-                lista.add(mapearCompraAlimento(rs));
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearCompraAlimento(rs));
+                }
             }
         }
         return lista;
@@ -120,8 +126,8 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
     
 
     @Override
-    public List<CompraAlimento> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.compra_alimento WHERE fecha_compra BETWEEN ? AND ? ORDER BY fecha_compra ASC, id_compra ASC";
+    public List<CompraAlimento> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.compra_alimento WHERE fecha_compra BETWEEN ? AND ? AND id_usuario = ? ORDER BY fecha_compra ASC, id_compra ASC";
         List<CompraAlimento> lista = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
@@ -129,6 +135,7 @@ public class CompraAlimentoDAOjdbc implements CompraAlimentoDAO{
 
             ps.setDate(1, Date.valueOf(fechaDesde));
             ps.setDate(2, Date.valueOf(fechaHasta));
+            ps.setInt(3, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapearCompraAlimento(rs));

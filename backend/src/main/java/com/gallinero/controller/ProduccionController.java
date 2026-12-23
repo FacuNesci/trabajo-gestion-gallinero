@@ -47,6 +47,12 @@ public class ProduccionController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -54,11 +60,11 @@ public class ProduccionController implements HttpHandler {
         try {
             if ("/api/produccion".equals(path) || "/api/produccion/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarProduccion(exchange);
+                    listarProduccion(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarProduccion(exchange);
+                    registrarProduccion(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/produccion", gson);
@@ -68,7 +74,7 @@ public class ProduccionController implements HttpHandler {
             if (path.startsWith("/api/produccion/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/produccion/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialProduccion(exchange, segmento);
+                    actualizarParcialProduccion(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/produccion/{fechaProduccion}", gson);
@@ -88,7 +94,7 @@ public class ProduccionController implements HttpHandler {
         }
     }
 
-    private void listarProduccion(HttpExchange exchange) throws SQLException, IOException {
+    private void listarProduccion(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         Map<String, String> params = parsearQueryParams(exchange.getRequestURI().getRawQuery());
 
         String nroLoteStr = params.get("nroLote");
@@ -131,13 +137,13 @@ public class ProduccionController implements HttpHandler {
 
         List<Produccion> registros;
         if (nroLote != null && desde != null) {
-            registros = produccionService.listarPorLoteYRangoFechas(nroLote, desde, hasta);
+            registros = produccionService.listarPorLoteYRangoFechas(idUsuario, nroLote, desde, hasta);
         } else if (nroLote != null) {
-            registros = produccionService.listarPorLote(nroLote);
+            registros = produccionService.listarPorLote(idUsuario, nroLote);
         } else if (desde != null) {
-            registros = produccionService.listarPorRangoFechas(desde, hasta);
+            registros = produccionService.listarPorRangoFechas(idUsuario, desde, hasta);
         } else {
-            registros = produccionService.listarTodas();
+            registros = produccionService.listarTodas(idUsuario);
         }
 
         List<ProduccionResponseDTO> respuesta = new ArrayList<>();
@@ -148,7 +154,7 @@ public class ProduccionController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialProduccion(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialProduccion(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         LocalDate fechaProduccion = parsearFechaProduccion(segmento);
 
         Map<String, String> params = parsearQueryParams(exchange.getRequestURI().getRawQuery());
@@ -164,7 +170,7 @@ public class ProduccionController implements HttpHandler {
             return;
         }
 
-        Produccion produccionActualizada = produccionService.actualizarProduccion(fechaProduccion, nroLote, dto);
+        Produccion produccionActualizada = produccionService.actualizarProduccion(idUsuario, fechaProduccion, nroLote, dto);
         HttpUtils.enviarJson(exchange, 200, ProduccionResponseDTO.desdeEntidad(produccionActualizada), gson);
     }
 
@@ -192,7 +198,7 @@ public class ProduccionController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarProduccion(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarProduccion(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         ProduccionRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, ProduccionRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -261,7 +267,7 @@ public class ProduccionController implements HttpHandler {
                 maplesPrepostura
         );
 
-        produccionService.registrarProduccion(nuevaProduccion);
+        produccionService.registrarProduccion(idUsuario, nuevaProduccion);
         HttpUtils.enviarJson(exchange, 201, ProduccionResponseDTO.desdeEntidad(nuevaProduccion), gson);
     }
 

@@ -27,9 +27,9 @@ public class LoteServiceTest {
     public void registrarLoteValidoGuardaLote() throws SQLException {
         Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100, "LOHMANN_BROWN");
 
-        loteService.registrarLote(lote);
+        loteService.registrarLote(1, lote);
 
-        Optional<Lote> guardado = loteDAOStub.buscarPorNumero(1);
+        Optional<Lote> guardado = loteDAOStub.buscarPorNumero(1, 1);
         assertTrue(guardado.isPresent());
         assertEquals("LOHMANN_BROWN", guardado.get().getRaza());
     }
@@ -41,7 +41,7 @@ public class LoteServiceTest {
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
             public void execute() throws Throwable {
-                loteService.registrarLote(lote);
+                loteService.registrarLote(1, lote);
             }
         });
         assertEquals("La raza del lote es obligatoria", excepcion.getMessage());
@@ -54,7 +54,7 @@ public class LoteServiceTest {
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
             public void execute() throws Throwable {
-                loteService.registrarLote(lote);
+                loteService.registrarLote(1, lote);
             }
         });
         assertEquals("La raza del lote es obligatoria", excepcion.getMessage());
@@ -67,7 +67,7 @@ public class LoteServiceTest {
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
             public void execute() throws Throwable {
-                loteService.registrarLote(lote);
+                loteService.registrarLote(1, lote);
             }
         });
         assertEquals("La raza del lote no es válida. Valores permitidos: RHODE_ISLAND_RED, LOHMANN_BROWN", excepcion.getMessage());
@@ -76,14 +76,14 @@ public class LoteServiceTest {
     @Test
     public void registrarLoteDuplicadoLanzaExcepcion() throws SQLException {
         Lote lote = new Lote(1, LocalDate.of(2025, 1, 1), 100, 100, "RHODE_ISLAND_RED");
-        loteService.registrarLote(lote);
+        loteService.registrarLote(1, lote);
 
         Lote duplicado = new Lote(1, LocalDate.of(2025, 2, 1), 50, 50, "RHODE_ISLAND_RED");
 
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
             public void execute() throws Throwable {
-                loteService.registrarLote(duplicado);
+                loteService.registrarLote(1, duplicado);
             }
         });
         assertEquals("Ya existe un lote registrado con el número 1.", excepcion.getMessage());

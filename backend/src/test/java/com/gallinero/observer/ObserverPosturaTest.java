@@ -37,14 +37,14 @@ public class ObserverPosturaTest {
         monitorPosturaSujeto.addObservador(registroAlertasObservador);
         produccionService = new ProduccionService(loteDAOStub, produccionDAOStub, monitorPosturaSujeto);
 
-        loteDAOStub.agregarLote(new Lote(1, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN"));
+        loteDAOStub.agregarLote(1, new Lote(1, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN"));
     }
 
     @Test
     public void registrarProduccionEnAlertaNotificaYGuardaEvaluacion() throws SQLException {
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 85, "2.83");
 
-        produccionService.registrarProduccion(produccion);
+        produccionService.registrarProduccion(1, produccion);
 
         List<EvaluacionPostura> alertas = registroAlertasObservador.getAlertasRegistradas();
         assertEquals(1, alertas.size());
@@ -61,7 +61,7 @@ public class ObserverPosturaTest {
     public void registrarProduccionEnCriticoNotificaObservador() throws SQLException {
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 80, "2.67");
 
-        produccionService.registrarProduccion(produccion);
+        produccionService.registrarProduccion(1, produccion);
 
         List<EvaluacionPostura> alertas = registroAlertasObservador.getAlertasRegistradas();
         assertEquals(1, alertas.size());
@@ -72,17 +72,17 @@ public class ObserverPosturaTest {
     public void registrarProduccionEnOptimoNoNotificaObservador() throws SQLException {
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 95, "3.17");
 
-        produccionService.registrarProduccion(produccion);
+        produccionService.registrarProduccion(1, produccion);
 
         assertTrue(registroAlertasObservador.getAlertasRegistradas().isEmpty());
     }
 
     @Test
     public void registrarProduccionSinPosturaEsperadaNoNotificaObservador() throws SQLException {
-        loteDAOStub.agregarLote(new Lote(2, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN"));
+        loteDAOStub.agregarLote(1, new Lote(2, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN"));
         Produccion produccion = crearProduccion(LocalDate.of(2026, 4, 1), 2, 20, "0.67");
 
-        produccionService.registrarProduccion(produccion);
+        produccionService.registrarProduccion(1, produccion);
 
         assertTrue(registroAlertasObservador.getAlertasRegistradas().isEmpty());
     }
@@ -92,7 +92,7 @@ public class ObserverPosturaTest {
         monitorPosturaSujeto.removeObservador(registroAlertasObservador);
 
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 80, "2.67");
-        produccionService.registrarProduccion(produccion);
+        produccionService.registrarProduccion(1, produccion);
 
         assertTrue(registroAlertasObservador.getAlertasRegistradas().isEmpty());
     }

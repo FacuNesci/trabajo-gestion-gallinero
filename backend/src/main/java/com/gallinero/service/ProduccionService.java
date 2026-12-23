@@ -62,12 +62,13 @@ public class ProduccionService {
     /**
      * Valida y registra la producción diaria de huevos y maples de un lote.
      *
+     * @param idUsuario  Identificador del usuario propietario del lote.
      * @param produccion Entidad {@link Produccion} a registrar.
      * @throws IllegalArgumentException Si los datos son inválidos, el lote no existe, la fecha es incoherente
      *                                  o ya existe un registro para esa fecha y lote.
      * @throws SQLException             Si ocurre un error de persistencia.
      */
-    public void registrarProduccion(Produccion produccion) throws SQLException {
+    public void registrarProduccion(int idUsuario, Produccion produccion) throws SQLException {
         if (produccion == null) {
             throw new IllegalArgumentException("La produccion no puede ser nula");
         }
@@ -81,7 +82,7 @@ public class ProduccionService {
             throw new IllegalArgumentException("La fecha de produccion es obligatoria");
         }
 
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(produccion.getNroLote());
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, produccion.getNroLote());
         if (loteOpcional.isEmpty()) {
             throw new IllegalArgumentException("El numero de lote debe existir");
         }
@@ -128,13 +129,13 @@ public class ProduccionService {
             throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
         }
 
-        if (produccionDAO.buscarPorFechaYLote(fecha, produccion.getNroLote()).isPresent()) {
+        if (produccionDAO.buscarPorFechaYLote(idUsuario, fecha, produccion.getNroLote()).isPresent()) {
             throw new IllegalArgumentException("Ya existe una producción registrada para ese lote en la fecha indicada");
         }
 
-        produccionDAO.insertarProduccion(produccion);
+        produccionDAO.insertarProduccion(idUsuario, produccion);
         if (lote.getCantGallinasActual() > 0) {
-            EvaluacionPostura evaluacion = evaluarPosturaDiaria(produccion.getNroLote(), fecha);
+            EvaluacionPostura evaluacion = evaluarPosturaDiaria(idUsuario, produccion.getNroLote(), fecha);
             if (evaluacion.getEstado() == EvaluacionPostura.EstadoPostura.ALERTA || evaluacion.getEstado() == EvaluacionPostura.EstadoPostura.CRITICO) {
                 monitorPostura.registrarAlertaPostura(evaluacion);
             }
@@ -144,6 +145,7 @@ public class ProduccionService {
     /**
      * Aplica una actualización parcial a un registro de producción existente.
      *
+     * @param idUsuario      Identificador del usuario propietario del lote.
      * @param fechaProduccion Fecha del registro a modificar.
      * @param nroLote         Número del lote del registro a modificar.
      * @param dto             Campos a actualizar. Solo se aplican los valores no nulos.
@@ -151,7 +153,7 @@ public class ProduccionService {
      * @throws IllegalArgumentException Si los identificadores son inválidos, el registro no existe o los datos finales no son válidos.
      * @throws SQLException             Si ocurre un error de persistencia.
      */
-    public Produccion actualizarProduccion(LocalDate fechaProduccion, int nroLote, ProduccionUpdateDTO dto) throws SQLException {
+    public Produccion actualizarProduccion(int idUsuario, LocalDate fechaProduccion, int nroLote, ProduccionUpdateDTO dto) throws SQLException {
         if (fechaProduccion == null) {
             throw new IllegalArgumentException("La fecha de producción es obligatoria");
         }
@@ -162,7 +164,7 @@ public class ProduccionService {
             throw new IllegalArgumentException("Los datos de actualización de la producción son obligatorios");
         }
 
-        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fechaProduccion, nroLote);
+        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(idUsuario, fechaProduccion, nroLote);
         if (produccionOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe una producción registrada para ese lote en la fecha indicada");
         }
@@ -193,8 +195,8 @@ public class ProduccionService {
             produccion.setMaplesPrepostura(dto.getMaplesPrepostura());
         }
 
-        validarProduccionActualizada(produccion);
-        produccionDAO.actualizar(produccion);
+        validarProduccionActualizada(idUsuario, produccion);
+        produccionDAO.actualizar(idUsuario, produccion);
         return produccion;
     }
 
@@ -214,6 +216,7 @@ public class ProduccionService {
      * producción registrada para esa fecha y lote, devuelve {@code 0.0}.
      * </p>
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote a evaluar.
      * @param fecha   Fecha de recolección.
      * @return Porcentaje de postura diaria (0.0 a 100.0+).
@@ -221,9 +224,9 @@ public class ProduccionService {
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public double calcularPorcentajePosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
-        return calcularPosturaDiariaConLote(lote, fecha);
+    public double calcularPorcentajePosturaDiaria(int idUsuario, int nroLote, LocalDate fecha) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(idUsuario, nroLote, fecha);
+        return calcularPosturaDiariaConLote(idUsuario, lote, fecha);
     }
 
     /**
@@ -233,6 +236,7 @@ public class ProduccionService {
      * Fórmula: {@code (totalHuevosPeriodo / (cantGallinasActual * diasRegistrados)) * 100}.
      * </p>
      *
+     * @param idUsuario      Identificador del usuario propietario del lote.
      * @param nroLote        Número del lote a evaluar.
      * @param fechaFinSemana Último día de la ventana semanal (inclusive).
      * @return Porcentaje de postura semanal promedio, o {@code 0.0} si no hay registros en la semana.
@@ -240,15 +244,16 @@ public class ProduccionService {
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public double calcularPorcentajePosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
-        return calcularPosturaSemanalConLote(lote, fechaFinSemana);
+    public double calcularPorcentajePosturaSemanal(int idUsuario, int nroLote, LocalDate fechaFinSemana) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(idUsuario, nroLote, fechaFinSemana);
+        return calcularPosturaSemanalConLote(idUsuario, lote, fechaFinSemana);
     }
 
     /**
      * Evalúa la postura diaria real de un lote contra la postura ideal esperada
      * para su edad en semanas y su raza.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote a evaluar.
      * @param fecha   Fecha de la producción a evaluar.
      * @return Evaluación con postura real, ideal, diferencia y estado.
@@ -256,11 +261,11 @@ public class ProduccionService {
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public EvaluacionPostura evaluarPosturaDiaria(int nroLote, LocalDate fecha) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fecha);
+    public EvaluacionPostura evaluarPosturaDiaria(int idUsuario, int nroLote, LocalDate fecha) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(idUsuario, nroLote, fecha);
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fecha);
-        double posturaReal = calcularPorcentajePosturaDiaria(nroLote, fecha);
+        double posturaReal = calcularPorcentajePosturaDiaria(idUsuario, nroLote, fecha);
         CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(lote.getRaza());
         EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
         return contexto.evaluarPorcentaje(nroLote, (int) semanasDeVida, posturaReal);
@@ -270,6 +275,7 @@ public class ProduccionService {
      * Evalúa la postura semanal real de un lote contra la postura ideal esperada
      * para su edad en semanas y su raza al final de la ventana evaluada.
      *
+     * @param idUsuario      Identificador del usuario propietario del lote.
      * @param nroLote        Número del lote a evaluar.
      * @param fechaFinSemana Fecha final de la ventana semanal evaluada.
      * @return Evaluación con postura real, ideal, diferencia y estado.
@@ -277,11 +283,11 @@ public class ProduccionService {
      * @throws IllegalStateException    Si el lote no tiene gallinas activas.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public EvaluacionPostura evaluarPosturaSemanal(int nroLote, LocalDate fechaFinSemana) throws SQLException {
-        Lote lote = validarPrecondicionesPostura(nroLote, fechaFinSemana);
+    public EvaluacionPostura evaluarPosturaSemanal(int idUsuario, int nroLote, LocalDate fechaFinSemana) throws SQLException {
+        Lote lote = validarPrecondicionesPostura(idUsuario, nroLote, fechaFinSemana);
 
         long semanasDeVida = ChronoUnit.WEEKS.between(lote.getFechaNacimiento(), fechaFinSemana);
-        double posturaReal = calcularPorcentajePosturaSemanal(nroLote, fechaFinSemana);
+        double posturaReal = calcularPorcentajePosturaSemanal(idUsuario, nroLote, fechaFinSemana);
         CurvaPosturaStrategy strategy = CurvaPosturaFactory.obtenerEstrategia(lote.getRaza());
         EvaluadorPosturaContext contexto = new EvaluadorPosturaContext(strategy);
         return contexto.evaluarPorcentaje(nroLote, (int) semanasDeVida, posturaReal);
@@ -321,32 +327,35 @@ public class ProduccionService {
     /**
      * Obtiene la jornada histórica de mayor recolección de un lote.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote.
      * @return Un {@link Optional} con la producción máxima del lote.
      * @throws IllegalArgumentException Si el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public Optional<Produccion> obtenerMayorProduccion(int nroLote) throws SQLException {
-        validarExistenciaLote(nroLote);
-        return produccionDAO.obtenerMayorProduccion(nroLote);
+    public Optional<Produccion> obtenerMayorProduccion(int idUsuario, int nroLote) throws SQLException {
+        validarExistenciaLote(idUsuario, nroLote);
+        return produccionDAO.obtenerMayorProduccion(idUsuario, nroLote);
     }
 
     /**
      * Obtiene la jornada histórica de menor recolección de un lote.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote.
      * @return Un {@link Optional} con la producción mínima del lote.
      * @throws IllegalArgumentException Si el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public Optional<Produccion> obtenerMenorProduccion(int nroLote) throws SQLException {
-        validarExistenciaLote(nroLote);
-        return produccionDAO.obtenerMenorProduccion(nroLote);
+    public Optional<Produccion> obtenerMenorProduccion(int idUsuario, int nroLote) throws SQLException {
+        validarExistenciaLote(idUsuario, nroLote);
+        return produccionDAO.obtenerMenorProduccion(idUsuario, nroLote);
     }
 
     /**
      * Calcula la suma total de huevos recolectados de un lote en un rango de fechas inclusive.
      *
+     * @param idUsuario  Identificador del usuario propietario del lote.
      * @param nroLote    Número del lote.
      * @param fechaDesde Fecha inicial (inclusive).
      * @param fechaHasta Fecha final (inclusive).
@@ -354,7 +363,7 @@ public class ProduccionService {
      * @throws IllegalArgumentException Si las fechas son nulas, el rango es inválido o el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar los datos.
      */
-    public int calcularTotalHuevosPeriodo(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public int calcularTotalHuevosPeriodo(int idUsuario, int nroLote, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
         if (fechaDesde == null || fechaHasta == null) {
             throw new IllegalArgumentException("Las fechas del período son obligatorias");
         }
@@ -363,9 +372,9 @@ public class ProduccionService {
             throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
         }
 
-        validarExistenciaLote(nroLote);
+        validarExistenciaLote(idUsuario, nroLote);
 
-        List<Produccion> producciones = produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaDesde, fechaHasta);
+        List<Produccion> producciones = produccionDAO.listarPorLoteYRangoFechas(idUsuario, nroLote, fechaDesde, fechaHasta);
         int huevosTotales = 0;
         for (Produccion p : producciones) {
             huevosTotales += p.getCantidadHuevos();
@@ -377,48 +386,52 @@ public class ProduccionService {
     /**
      * Lista todos los registros históricos de producción ordenados por fecha descendente.
      *
+     * @param idUsuario Identificador del usuario propietario de los registros.
      * @return Lista completa de jornadas registradas.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<Produccion> listarTodas() throws SQLException {
-        return produccionDAO.listarTodas();
+    public List<Produccion> listarTodas(int idUsuario) throws SQLException {
+        return produccionDAO.listarTodas(idUsuario);
     }
 
     /**
      * Lista los registros de producción correspondientes a un lote específico.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote a consultar.
      * @return Lista de producciones del lote ordenadas por fecha descendente.
      * @throws IllegalArgumentException Si el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<Produccion> listarPorLote(int nroLote) throws SQLException {
-        validarExistenciaLote(nroLote);
-        return produccionDAO.listarPorLote(nroLote);
+    public List<Produccion> listarPorLote(int idUsuario, int nroLote) throws SQLException {
+        validarExistenciaLote(idUsuario, nroLote);
+        return produccionDAO.listarPorLote(idUsuario, nroLote);
     }
 
     /**
      * Lista los registros de producción comprendidos en un rango de fechas inclusive.
      *
+     * @param idUsuario  Identificador del usuario propietario de los registros.
      * @param fechaDesde Fecha inicial del período (inclusive).
      * @param fechaHasta Fecha final del período (inclusive).
      * @return Lista de registros dentro del rango ordenados cronológicamente.
      * @throws IllegalArgumentException Si alguna fecha es nula o la inicial es posterior a la final.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<Produccion> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<Produccion> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
         if (fechaDesde == null || fechaHasta == null) {
             throw new IllegalArgumentException("Las fechas del período son obligatorias");
         }
         if (fechaDesde.isAfter(fechaHasta)) {
             throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
         }
-        return produccionDAO.listarPorRangoFechas(fechaDesde, fechaHasta);
+        return produccionDAO.listarPorRangoFechas(idUsuario, fechaDesde, fechaHasta);
     }
 
     /**
      * Lista los registros de producción de un lote dentro de un rango de fechas inclusive.
      *
+     * @param idUsuario  Identificador del usuario propietario del lote.
      * @param nroLote    Número del lote a consultar.
      * @param fechaDesde Fecha inicial del período (inclusive).
      * @param fechaHasta Fecha final del período (inclusive).
@@ -426,7 +439,7 @@ public class ProduccionService {
      * @throws IllegalArgumentException Si alguna fecha es nula, el rango es inválido o el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<Produccion> listarPorLoteYRangoFechas(int nroLote, LocalDate fechaDesde, LocalDate fechaHasta)
+    public List<Produccion> listarPorLoteYRangoFechas(int idUsuario, int nroLote, LocalDate fechaDesde, LocalDate fechaHasta)
             throws SQLException {
         if (fechaDesde == null || fechaHasta == null) {
             throw new IllegalArgumentException("Las fechas del período son obligatorias");
@@ -434,29 +447,30 @@ public class ProduccionService {
         if (fechaDesde.isAfter(fechaHasta)) {
             throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
         }
-        validarExistenciaLote(nroLote);
-        return produccionDAO.listarPorLoteYRangoFechas(nroLote, fechaDesde, fechaHasta);
+        validarExistenciaLote(idUsuario, nroLote);
+        return produccionDAO.listarPorLoteYRangoFechas(idUsuario, nroLote, fechaDesde, fechaHasta);
     }
 
     /**
      * Busca el registro de producción correspondiente a una fecha y un lote específicos.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param fecha   Fecha de recolección a consultar.
      * @param nroLote Número del lote.
      * @return Un {@link Optional} con la producción del día para el lote, o vacío si no existe.
      * @throws IllegalArgumentException Si la fecha es nula o el lote no existe.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public Optional<Produccion> buscarPorFechaYLote(LocalDate fecha, int nroLote) throws SQLException {
+    public Optional<Produccion> buscarPorFechaYLote(int idUsuario, LocalDate fecha, int nroLote) throws SQLException {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha es obligatoria");
         }
-        validarExistenciaLote(nroLote);
-        return produccionDAO.buscarPorFechaYLote(fecha, nroLote);
+        validarExistenciaLote(idUsuario, nroLote);
+        return produccionDAO.buscarPorFechaYLote(idUsuario, fecha, nroLote);
     }
 
-    private double calcularPosturaDiariaConLote(Lote lote, LocalDate fecha) throws SQLException {
-        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(fecha, lote.getNroLote());
+    private double calcularPosturaDiariaConLote(int idUsuario, Lote lote, LocalDate fecha) throws SQLException {
+        Optional<Produccion> produccionOpcional = produccionDAO.buscarPorFechaYLote(idUsuario, fecha, lote.getNroLote());
         if (produccionOpcional.isEmpty()) {
             return 0.0;
         }
@@ -464,9 +478,9 @@ public class ProduccionService {
         return (produccionOpcional.get().getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
     }
 
-    private double calcularPosturaSemanalConLote(Lote lote, LocalDate fechaFinSemana) throws SQLException {
+    private double calcularPosturaSemanalConLote(int idUsuario, Lote lote, LocalDate fechaFinSemana) throws SQLException {
         LocalDate fechaInicioSemana = fechaFinSemana.minusDays(6);
-        List<Produccion> registros = produccionDAO.listarPorLoteYRangoFechas(lote.getNroLote(), fechaInicioSemana, fechaFinSemana);
+        List<Produccion> registros = produccionDAO.listarPorLoteYRangoFechas(idUsuario, lote.getNroLote(), fechaInicioSemana, fechaFinSemana);
 
         if (registros.isEmpty()) {
             return 0.0;
@@ -484,7 +498,7 @@ public class ProduccionService {
         return cantidad == null || cantidad.compareTo(BigDecimal.ZERO) < 0;
     }
 
-    private void validarProduccionActualizada(Produccion produccion) throws SQLException {
+    private void validarProduccionActualizada(int idUsuario, Produccion produccion) throws SQLException {
         if (produccion.getFechaProduccion() == null) {
             throw new IllegalArgumentException("La fecha de produccion es obligatoria");
         }
@@ -492,7 +506,7 @@ public class ProduccionService {
             throw new IllegalArgumentException("El numero de lote debe ser mayor a 0");
         }
 
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(produccion.getNroLote());
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, produccion.getNroLote());
         if (loteOpcional.isEmpty()) {
             throw new IllegalArgumentException("El numero de lote debe existir");
         }
@@ -536,18 +550,18 @@ public class ProduccionService {
         }
     }
 
-    private void validarExistenciaLote(int nroLote) throws SQLException {
-        if (loteDAO.buscarPorNumero(nroLote).isEmpty()) {
+    private void validarExistenciaLote(int idUsuario, int nroLote) throws SQLException {
+        if (loteDAO.buscarPorNumero(idUsuario, nroLote).isEmpty()) {
             throw new IllegalArgumentException("El número de lote debe existir.");
         }
     }
 
-    private Lote validarPrecondicionesPostura(int nroLote, LocalDate fecha) throws SQLException {
+    private Lote validarPrecondicionesPostura(int idUsuario, int nroLote, LocalDate fecha) throws SQLException {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha no puede ser nula.");
         }
 
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, nroLote);
         if (loteOpcional.isEmpty()) {
             throw new IllegalArgumentException("El número de lote debe existir.");
         }

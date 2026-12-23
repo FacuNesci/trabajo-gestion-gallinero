@@ -33,70 +33,77 @@ public class ReporteService {
     /**
      * Obtiene el resumen de ingresos mensuales.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de ingresos agrupados por año y mes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<IngresosMensualesDTO> listarIngresosMensuales() throws SQLException {
-        return reporteDAO.listarIngresosMensuales();
+    public List<IngresosMensualesDTO> listarIngresosMensuales(int idUsuario) throws SQLException {
+        return reporteDAO.listarIngresosMensuales(idUsuario);
     }
 
     /**
      * Obtiene el resumen de egresos de alimento mensuales.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de egresos de alimento agrupados por año y mes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<EgresosAlimentoMensualDTO> listarEgresosAlimentoMensual() throws SQLException {
-        return reporteDAO.listarEgresosAlimentoMensual();
+    public List<EgresosAlimentoMensualDTO> listarEgresosAlimentoMensual(int idUsuario) throws SQLException {
+        return reporteDAO.listarEgresosAlimentoMensual(idUsuario);
     }
 
     /**
      * Obtiene el resumen de gastos generales mensuales.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de gastos generales agrupados por año y mes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<GastosGeneralesMensualDTO> listarGastosGeneralesMensual() throws SQLException {
-        return reporteDAO.listarGastosGeneralesMensual();
+    public List<GastosGeneralesMensualDTO> listarGastosGeneralesMensual(int idUsuario) throws SQLException {
+        return reporteDAO.listarGastosGeneralesMensual(idUsuario);
     }
 
     /**
      * Obtiene el resumen de ventas por tipo de maple.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de ventas agrupadas por tipo de maple.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<VentasPorTipoMapleDTO> listarVentasPorTipoMaple() throws SQLException {
-        return reporteDAO.listarVentasPorTipoMaple();
+    public List<VentasPorTipoMapleDTO> listarVentasPorTipoMaple(int idUsuario) throws SQLException {
+        return reporteDAO.listarVentasPorTipoMaple(idUsuario);
     }
 
     /**
      * Obtiene el resumen productivo por lote.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de resúmenes productivos de los lotes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<ResumenProductivoLoteDTO> listarResumenProductivoPorLote() throws SQLException {
-        return reporteDAO.listarResumenProductivoPorLote();
+    public List<ResumenProductivoLoteDTO> listarResumenProductivoPorLote(int idUsuario) throws SQLException {
+        return reporteDAO.listarResumenProductivoPorLote(idUsuario);
     }
 
     /**
      * Obtiene el estado sanitario de los lotes.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de estados sanitarios de los lotes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<EstadoSanitarioLoteDTO> listarEstadoSanitarioLotes() throws SQLException {
-        return reporteDAO.listarEstadoSanitarioLotes();
+    public List<EstadoSanitarioLoteDTO> listarEstadoSanitarioLotes(int idUsuario) throws SQLException {
+        return reporteDAO.listarEstadoSanitarioLotes(idUsuario);
     }
 
     /**
      * Obtiene el balance mensual consolidado.
      *
+     * @param idUsuario Identificador del usuario propietario de los datos.
      * @return Lista de balances agrupados por año y mes.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<BalanceMensualDTO> listarBalanceMensual() throws SQLException {
-        return reporteDAO.listarBalanceMensual();
+    public List<BalanceMensualDTO> listarBalanceMensual(int idUsuario) throws SQLException {
+        return reporteDAO.listarBalanceMensual(idUsuario);
     }
 }

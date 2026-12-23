@@ -39,6 +39,12 @@ public class CompraAlimentoController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -46,11 +52,11 @@ public class CompraAlimentoController implements HttpHandler {
         try {
             if ("/api/compras-alimento".equals(path) || "/api/compras-alimento/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarCompras(exchange);
+                    listarCompras(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarCompra(exchange);
+                    registrarCompra(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/compras-alimento", gson);
@@ -60,7 +66,7 @@ public class CompraAlimentoController implements HttpHandler {
             if (path.startsWith("/api/compras-alimento/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/compras-alimento/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialCompra(exchange, segmento);
+                    actualizarParcialCompra(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/compras-alimento/{idCompra}", gson);
@@ -80,8 +86,8 @@ public class CompraAlimentoController implements HttpHandler {
         }
     }
 
-    private void listarCompras(HttpExchange exchange) throws SQLException, IOException {
-        List<CompraAlimento> compras = finanzasService.listarComprasAlimento();
+    private void listarCompras(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<CompraAlimento> compras = finanzasService.listarComprasAlimento(idUsuario);
         List<CompraAlimentoResponseDTO> respuesta = new ArrayList<CompraAlimentoResponseDTO>();
         for (CompraAlimento compra : compras) {
             respuesta.add(CompraAlimentoResponseDTO.desdeEntidad(compra));
@@ -89,7 +95,7 @@ public class CompraAlimentoController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialCompra(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialCompra(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int idCompra = parsearIdCompra(segmento);
         CompraAlimentoUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, CompraAlimentoUpdateDTO.class);
         if (dto == null) {
@@ -97,7 +103,7 @@ public class CompraAlimentoController implements HttpHandler {
             return;
         }
 
-        CompraAlimento compraActualizada = finanzasService.actualizarCompraAlimento(idCompra, dto);
+        CompraAlimento compraActualizada = finanzasService.actualizarCompraAlimento(idUsuario, idCompra, dto);
         HttpUtils.enviarJson(exchange, 200, CompraAlimentoResponseDTO.desdeEntidad(compraActualizada), gson);
     }
 
@@ -117,7 +123,7 @@ public class CompraAlimentoController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarCompra(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarCompra(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         CompraAlimentoRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, CompraAlimentoRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -142,7 +148,7 @@ public class CompraAlimentoController implements HttpHandler {
                 proveedor
         );
 
-        finanzasService.registrarCompraAlimento(nuevaCompra);
+        finanzasService.registrarCompraAlimento(idUsuario, nuevaCompra);
         HttpUtils.enviarJson(exchange, 201, CompraAlimentoResponseDTO.desdeEntidad(nuevaCompra), gson);
     }
 }

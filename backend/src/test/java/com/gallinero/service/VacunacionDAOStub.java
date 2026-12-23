@@ -6,7 +6,9 @@ import com.gallinero.repository.VacunacionDAO;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,23 +16,18 @@ import java.util.Optional;
  */
 public class VacunacionDAOStub implements VacunacionDAO {
 
-    private final List<Vacunacion> vacunaciones = new ArrayList<Vacunacion>();
+    private final Map<Integer, List<Vacunacion>> vacunacionesPorUsuario = new HashMap<Integer, List<Vacunacion>>();
     private int secuenciaId = 1;
     private LocalDate ultimaFechaLimiteConsultada;
 
     @Override
-    public void insertarVacunacion(Vacunacion vacunacion) throws SQLException {
-        Vacunacion copia = copiarVacunacion(vacunacion);
-        if (copia.getIdVacunacion() <= 0) {
-            copia.setIdVacunacion(secuenciaId);
-            secuenciaId = secuenciaId + 1;
-            vacunacion.setIdVacunacion(copia.getIdVacunacion());
-        }
-        vacunaciones.add(copia);
+    public void insertarVacunacion(int idUsuario, Vacunacion vacunacion) throws SQLException {
+        guardarVacunacion(idUsuario, vacunacion);
     }
 
     @Override
-    public Optional<Vacunacion> buscarPorId(int idVacunacion) throws SQLException {
+    public Optional<Vacunacion> buscarPorId(int idUsuario, int idVacunacion) throws SQLException {
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
         for (int i = 0; i < vacunaciones.size(); i++) {
             Vacunacion vacunacion = vacunaciones.get(i);
             if (vacunacion.getIdVacunacion() == idVacunacion) {
@@ -41,7 +38,8 @@ public class VacunacionDAOStub implements VacunacionDAO {
     }
 
     @Override
-    public List<Vacunacion> listarPorLote(int nroLote) throws SQLException {
+    public List<Vacunacion> listarPorLote(int idUsuario, int nroLote) throws SQLException {
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
         List<Vacunacion> resultado = new ArrayList<Vacunacion>();
         for (int i = 0; i < vacunaciones.size(); i++) {
             Vacunacion vacunacion = vacunaciones.get(i);
@@ -53,8 +51,9 @@ public class VacunacionDAOStub implements VacunacionDAO {
     }
 
     @Override
-    public List<Vacunacion> listarProximasVacunaciones(LocalDate fechaLimite) throws SQLException {
+    public List<Vacunacion> listarProximasVacunaciones(int idUsuario, LocalDate fechaLimite) throws SQLException {
         ultimaFechaLimiteConsultada = fechaLimite;
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
         List<Vacunacion> resultado = new ArrayList<Vacunacion>();
         for (int i = 0; i < vacunaciones.size(); i++) {
             Vacunacion vacunacion = vacunaciones.get(i);
@@ -67,7 +66,8 @@ public class VacunacionDAOStub implements VacunacionDAO {
     }
 
     @Override
-    public void actualizar(Vacunacion vacunacion) throws SQLException {
+    public void actualizar(int idUsuario, Vacunacion vacunacion) throws SQLException {
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
         for (int i = 0; i < vacunaciones.size(); i++) {
             Vacunacion guardada = vacunaciones.get(i);
             if (guardada.getIdVacunacion() == vacunacion.getIdVacunacion()) {
@@ -83,17 +83,31 @@ public class VacunacionDAOStub implements VacunacionDAO {
         throw new IllegalArgumentException("No existe una vacunación registrada con el ID: " + vacunacion.getIdVacunacion());
     }
 
-    public void agregarVacunacion(Vacunacion vacunacion) {
-        Vacunacion copia = copiarVacunacion(vacunacion);
-        if (copia.getIdVacunacion() <= 0) {
-            copia.setIdVacunacion(secuenciaId);
-            secuenciaId = secuenciaId + 1;
-        }
-        vacunaciones.add(copia);
+    public void agregarVacunacion(int idUsuario, Vacunacion vacunacion) {
+        guardarVacunacion(idUsuario, vacunacion);
     }
 
     public LocalDate getUltimaFechaLimiteConsultada() {
         return ultimaFechaLimiteConsultada;
+    }
+
+    private void guardarVacunacion(int idUsuario, Vacunacion vacunacion) {
+        Vacunacion copia = copiarVacunacion(vacunacion);
+        if (copia.getIdVacunacion() <= 0) {
+            copia.setIdVacunacion(secuenciaId);
+            secuenciaId = secuenciaId + 1;
+            vacunacion.setIdVacunacion(copia.getIdVacunacion());
+        }
+        obtenerVacunaciones(idUsuario).add(copia);
+    }
+
+    private List<Vacunacion> obtenerVacunaciones(int idUsuario) {
+        List<Vacunacion> vacunaciones = vacunacionesPorUsuario.get(idUsuario);
+        if (vacunaciones == null) {
+            vacunaciones = new ArrayList<Vacunacion>();
+            vacunacionesPorUsuario.put(idUsuario, vacunaciones);
+        }
+        return vacunaciones;
     }
 
     private Vacunacion copiarVacunacion(Vacunacion vacunacion) {
@@ -112,8 +126,7 @@ public class VacunacionDAOStub implements VacunacionDAO {
     }
 
     @Override
-    public List<Vacunacion> listarTodas() throws SQLException {
-        // TODO Auto-generated method stub
+    public List<Vacunacion> listarTodas(int idUsuario) throws SQLException {
         throw new UnsupportedOperationException("Unimplemented method 'listarTodas'");
     }
 }

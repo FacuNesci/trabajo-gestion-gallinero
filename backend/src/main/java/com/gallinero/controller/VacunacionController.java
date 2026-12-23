@@ -43,6 +43,12 @@ public class VacunacionController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -50,11 +56,11 @@ public class VacunacionController implements HttpHandler {
         try {
             if ("/api/vacunacion".equals(path) || "/api/vacunacion/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarVacunaciones(exchange);
+                    listarVacunaciones(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarVacunacion(exchange);
+                    registrarVacunacion(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/vacunacion", gson);
@@ -64,7 +70,7 @@ public class VacunacionController implements HttpHandler {
             if (path.startsWith("/api/vacunacion/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/vacunacion/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialVacunacion(exchange, segmento);
+                    actualizarParcialVacunacion(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/vacunacion/{idVacunacion}", gson);
@@ -84,7 +90,7 @@ public class VacunacionController implements HttpHandler {
         }
     }
 
-    private void listarVacunaciones(HttpExchange exchange) throws SQLException, IOException {
+    private void listarVacunaciones(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         Map<String, String> params = parsearQueryParams(exchange.getRequestURI().getRawQuery());
         String nroLoteStr = params.get("nroLote");
 
@@ -97,9 +103,9 @@ public class VacunacionController implements HttpHandler {
                 HttpUtils.enviarError(exchange, 400, "El parámetro nroLote debe ser un entero válido", gson);
                 return;
             }
-            registros = vacunacionService.listarPorLote(nroLote);
+            registros = vacunacionService.listarPorLote(idUsuario, nroLote);
         } else {
-            registros = vacunacionService.listarTodas();
+            registros = vacunacionService.listarTodas(idUsuario);
         }
 
         List<VacunacionResponseDTO> respuesta = new ArrayList<>();
@@ -110,7 +116,7 @@ public class VacunacionController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialVacunacion(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialVacunacion(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int idVacunacion = parsearIdVacunacion(segmento);
         VacunacionUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, VacunacionUpdateDTO.class);
         if (dto == null) {
@@ -118,7 +124,7 @@ public class VacunacionController implements HttpHandler {
             return;
         }
 
-        Vacunacion vacunacionActualizada = vacunacionService.actualizarVacunacion(idVacunacion, dto);
+        Vacunacion vacunacionActualizada = vacunacionService.actualizarVacunacion(idUsuario, idVacunacion, dto);
         HttpUtils.enviarJson(exchange, 200, VacunacionResponseDTO.desdeEntidad(vacunacionActualizada), gson);
     }
 
@@ -138,7 +144,7 @@ public class VacunacionController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarVacunacion(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarVacunacion(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         VacunacionRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, VacunacionRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -170,7 +176,7 @@ public class VacunacionController implements HttpHandler {
                 observaciones
         );
 
-        vacunacionService.registrarVacunacion(nuevaVacunacion);
+        vacunacionService.registrarVacunacion(idUsuario, nuevaVacunacion);
         HttpUtils.enviarJson(exchange, 201, VacunacionResponseDTO.desdeEntidad(nuevaVacunacion), gson);
     }
 

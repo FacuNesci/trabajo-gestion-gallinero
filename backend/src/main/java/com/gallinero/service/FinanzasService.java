@@ -62,11 +62,12 @@ public class FinanzasService {
     /**
      * Valida y registra una nueva compra de alimento balanceado.
      *
+     * @param idUsuario Identificador del usuario propietario de la compra.
      * @param compra Entidad {@link CompraAlimento} a registrar.
      * @throws IllegalArgumentException Si los datos obligatorios son nulos o los valores numéricos son inválidos.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public void registrarCompraAlimento(CompraAlimento compra) throws SQLException {
+    public void registrarCompraAlimento(int idUsuario, CompraAlimento compra) throws SQLException {
         if(compra == null){
             throw new IllegalArgumentException("La compra no puede ser nula");
         }
@@ -83,19 +84,20 @@ public class FinanzasService {
             throw new IllegalArgumentException("El precio por bolsa no puede ser nulo ni negativo");
         }
 
-        compraAlimentoDAO.insertarCompra(compra);
+        compraAlimentoDAO.insertarCompra(idUsuario, compra);
     }
 
     /**
      * Aplica una actualización parcial a una compra de alimento existente.
      *
+     * @param idUsuario Identificador del usuario propietario de la compra.
      * @param idCompra Identificador único de la compra a modificar.
      * @param dto      Campos a actualizar. Solo se aplican los valores no nulos.
      * @return La compra con los valores ya actualizados.
      * @throws IllegalArgumentException Si el identificador es inválido, la compra no existe o los datos finales no son válidos.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public CompraAlimento actualizarCompraAlimento(int idCompra, CompraAlimentoUpdateDTO dto) throws SQLException {
+    public CompraAlimento actualizarCompraAlimento(int idUsuario, int idCompra, CompraAlimentoUpdateDTO dto) throws SQLException {
         if (idCompra <= 0) {
             throw new IllegalArgumentException("El identificador de la compra debe ser mayor a cero");
         }
@@ -103,7 +105,7 @@ public class FinanzasService {
             throw new IllegalArgumentException("Los datos de actualización de la compra son obligatorios");
         }
 
-        Optional<CompraAlimento> compraOpcional = compraAlimentoDAO.buscarPorId(idCompra);
+        Optional<CompraAlimento> compraOpcional = compraAlimentoDAO.buscarPorId(idUsuario, idCompra);
         if (compraOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe una compra registrada con el ID: " + idCompra);
         }
@@ -138,32 +140,34 @@ public class FinanzasService {
             throw new IllegalArgumentException("El precio por bolsa no puede ser nulo ni negativo");
         }
 
-        compraAlimentoDAO.actualizar(compra);
+        compraAlimentoDAO.actualizar(idUsuario, compra);
         return compra;
     }
 
     /**
      * Obtiene el listado completo de compras de alimento registradas.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @return Lista de {@link CompraAlimento}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<CompraAlimento> listarComprasAlimento() throws SQLException {
-       return compraAlimentoDAO.listarTodas();
+    public List<CompraAlimento> listarComprasAlimento(int idUsuario) throws SQLException {
+       return compraAlimentoDAO.listarTodas(idUsuario);
     }
 
     /**
      * Lista las compras de alimento efectuadas dentro de un rango de fechas inclusivo.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Lista de {@link CompraAlimento} dentro del período.
      * @throws IllegalArgumentException Si alguna fecha es nula o {@code desde} es posterior a {@code hasta}.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<CompraAlimento> listarComprasAlimentoPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public List<CompraAlimento> listarComprasAlimentoPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        return compraAlimentoDAO.listarPorRangoFechas(desde, hasta);
+        return compraAlimentoDAO.listarPorRangoFechas(idUsuario, desde, hasta);
     }
 
     // =========================================================================
@@ -173,11 +177,12 @@ public class FinanzasService {
     /**
      * Valida y registra un nuevo gasto general operativo.
      *
+     * @param idUsuario Identificador del usuario propietario del gasto.
      * @param gasto Entidad {@link GastoGeneral} a registrar.
      * @throws IllegalArgumentException Si la fecha, descripción o monto son inválidos.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public void registrarGastoGeneral(GastoGeneral gasto) throws SQLException {
+    public void registrarGastoGeneral(int idUsuario, GastoGeneral gasto) throws SQLException {
         if(gasto == null){
             throw new IllegalArgumentException("El gasto no puede ser nulo");
         }
@@ -191,19 +196,20 @@ public class FinanzasService {
             throw new IllegalArgumentException("El monto no puede ser nulo y debe ser mayor a cero");
         }
 
-        gastoGeneralDAO.insertarGasto(gasto);
+        gastoGeneralDAO.insertarGasto(idUsuario, gasto);
     }
 
     /**
      * Aplica una actualización parcial a un gasto general existente.
      *
+     * @param idUsuario Identificador del usuario propietario del gasto.
      * @param idGasto Identificador único del gasto a modificar.
      * @param dto     Campos a actualizar. Solo se aplican los valores no nulos.
      * @return El gasto con los valores ya actualizados.
      * @throws IllegalArgumentException Si el identificador es inválido, el gasto no existe o los datos finales no son válidos.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public GastoGeneral actualizarGastoGeneral(int idGasto, GastoGeneralUpdateDTO dto) throws SQLException {
+    public GastoGeneral actualizarGastoGeneral(int idUsuario, int idGasto, GastoGeneralUpdateDTO dto) throws SQLException {
         if (idGasto <= 0) {
             throw new IllegalArgumentException("El identificador del gasto debe ser mayor a cero");
         }
@@ -211,7 +217,7 @@ public class FinanzasService {
             throw new IllegalArgumentException("Los datos de actualización del gasto son obligatorios");
         }
 
-        Optional<GastoGeneral> gastoOpcional = gastoGeneralDAO.buscarPorId(idGasto);
+        Optional<GastoGeneral> gastoOpcional = gastoGeneralDAO.buscarPorId(idUsuario, idGasto);
         if (gastoOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe un gasto registrado con el ID: " + idGasto);
         }
@@ -237,32 +243,34 @@ public class FinanzasService {
             throw new IllegalArgumentException("El monto no puede ser nulo y debe ser mayor a cero");
         }
 
-        gastoGeneralDAO.actualizar(gasto);
+        gastoGeneralDAO.actualizar(idUsuario, gasto);
         return gasto;
     }
 
     /**
      * Obtiene el listado completo de gastos generales registrados.
      *
+     * @param idUsuario Identificador del usuario propietario de los gastos.
      * @return Lista de {@link GastoGeneral}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<GastoGeneral> listarGastosGenerales() throws SQLException {
-        return gastoGeneralDAO.listarTodos();
+    public List<GastoGeneral> listarGastosGenerales(int idUsuario) throws SQLException {
+        return gastoGeneralDAO.listarTodos(idUsuario);
     }
 
     /**
      * Lista los gastos generales ocurridos dentro de un rango de fechas inclusivo.
      *
+     * @param idUsuario Identificador del usuario propietario de los gastos.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Lista de {@link GastoGeneral} dentro del período.
      * @throws IllegalArgumentException Si alguna fecha es nula o {@code desde} es posterior a {@code hasta}.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<GastoGeneral> listarGastosGeneralesPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public List<GastoGeneral> listarGastosGeneralesPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        return gastoGeneralDAO.listarPorRangoFechas(desde, hasta);
+        return gastoGeneralDAO.listarPorRangoFechas(idUsuario, desde, hasta);
     }
 
     // =========================================================================
@@ -272,11 +280,12 @@ public class FinanzasService {
     /**
      * Valida y registra un nuevo pedido de maples de huevos.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param pedido Entidad {@link Pedido} a registrar.
      * @throws IllegalArgumentException Si algún campo obligatorio es inválido o el tipo de maple no pertenece al dominio.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public void registrarPedido(Pedido pedido) throws SQLException {
+    public void registrarPedido(int idUsuario, Pedido pedido) throws SQLException {
         if(pedido == null){
             throw new IllegalArgumentException("El pedido no puede ser nulo");
         }
@@ -294,19 +303,20 @@ public class FinanzasService {
         }
 
         pedido.setTipoMaplePedido(pedido.getTipoMaplePedido().toLowerCase());
-        pedidoDAO.insertarPedido(pedido);
+        pedidoDAO.insertarPedido(idUsuario, pedido);
     }
 
     /**
      * Aplica una actualización parcial a un pedido existente.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param idPedido Identificador único del pedido a modificar.
      * @param dto      Campos a actualizar. Solo se aplican los valores no nulos.
      * @return El pedido con los valores ya actualizados.
      * @throws IllegalArgumentException Si el identificador es inválido, el pedido no existe o los datos finales no son válidos.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public Pedido actualizarPedido(int idPedido, PedidoUpdateDTO dto) throws SQLException {
+    public Pedido actualizarPedido(int idUsuario, int idPedido, PedidoUpdateDTO dto) throws SQLException {
         if (idPedido <= 0) {
             throw new IllegalArgumentException("El identificador del pedido debe ser mayor a cero");
         }
@@ -314,7 +324,7 @@ public class FinanzasService {
             throw new IllegalArgumentException("Los datos de actualización del pedido son obligatorios");
         }
 
-        Optional<Pedido> pedidoOpcional = pedidoDAO.buscarPorId(idPedido);
+        Optional<Pedido> pedidoOpcional = pedidoDAO.buscarPorId(idUsuario, idPedido);
         if (pedidoOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe un pedido registrado con el ID: " + idPedido);
         }
@@ -354,24 +364,25 @@ public class FinanzasService {
         }
 
         pedido.setTipoMaplePedido(pedido.getTipoMaplePedido().toLowerCase());
-        pedidoDAO.actualizar(pedido);
+        pedidoDAO.actualizar(idUsuario, pedido);
         return pedido;
     }
 
     /**
      * Confirma la entrega y cobro de un pedido pendiente, marcándolo como vendido.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param idPedido Identificador único del pedido.
      * @throws IllegalArgumentException Si el ID es inválido o el pedido no existe.
      * @throws IllegalStateException    Si el pedido ya se encontraba marcado como vendido.
      * @throws SQLException             Si ocurre un error en la capa de persistencia.
      */
-    public void confirmarVentaPedido(int idPedido) throws SQLException {
+    public void confirmarVentaPedido(int idUsuario, int idPedido) throws SQLException {
         if(idPedido <= 0){
             throw new IllegalArgumentException("El identificador del pedido debe ser mayor a cero");
         }
         
-        Optional<Pedido> optionalPedido = pedidoDAO.buscarPorId(idPedido);
+        Optional<Pedido> optionalPedido = pedidoDAO.buscarPorId(idUsuario, idPedido);
         if(optionalPedido.isEmpty()){
             throw new IllegalArgumentException("No existe un pedido registrado con el ID: " + idPedido);
         }
@@ -381,7 +392,7 @@ public class FinanzasService {
             throw new IllegalStateException("El pedido con ID " + idPedido + " ya se encuentra marcado como vendido");
         }
 
-        boolean actualizado = pedidoDAO.marcarComoVendido(idPedido);
+        boolean actualizado = pedidoDAO.marcarComoVendido(idUsuario, idPedido);
         if (!actualizado) {
             throw new IllegalStateException("No se pudo confirmar la venta del pedido con ID: " + idPedido);
         }
@@ -390,45 +401,49 @@ public class FinanzasService {
     /**
      * Obtiene el listado completo de pedidos registrados.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @return Lista de {@link Pedido}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<Pedido> listarPedidos() throws SQLException {
-        return pedidoDAO.listarTodos();
+    public List<Pedido> listarPedidos(int idUsuario) throws SQLException {
+        return pedidoDAO.listarTodos(idUsuario);
     }
 
     /**
      * Obtiene los pedidos que aún se encuentran pendientes de entrega/cobro.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @return Lista de {@link Pedido} con {@code vendido == false}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<Pedido> listarPedidosPendientes() throws SQLException {
-        return pedidoDAO.listarPorEstado(false);
+    public List<Pedido> listarPedidosPendientes(int idUsuario) throws SQLException {
+        return pedidoDAO.listarPorEstado(idUsuario, false);
     }
 
     /**
      * Obtiene los pedidos que ya fueron concretados y cobrados.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @return Lista de {@link Pedido} con {@code vendido == true}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public List<Pedido> listarPedidosVendidos() throws SQLException {
-        return pedidoDAO.listarPorEstado(true);
+    public List<Pedido> listarPedidosVendidos(int idUsuario) throws SQLException {
+        return pedidoDAO.listarPorEstado(idUsuario, true);
     }
 
     /**
      * Lista los pedidos cuya fecha pactada se encuentra dentro de un rango de fechas inclusivo.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Lista de {@link Pedido} dentro del período.
      * @throws IllegalArgumentException Si alguna fecha es nula o {@code desde} es posterior a {@code hasta}.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public List<Pedido> listarPedidosPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public List<Pedido> listarPedidosPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        return pedidoDAO.listarPorRangoFechas(desde, hasta);
+        return pedidoDAO.listarPorRangoFechas(idUsuario, desde, hasta);
     }
 
     // =========================================================================
@@ -438,11 +453,12 @@ public class FinanzasService {
     /**
      * Calcula el gasto total histórico acumulado en compras de alimento balanceado.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @return Importe total gastado en alimento.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularTotalEgresosAlimento() throws SQLException {
-        List<CompraAlimento> gastoAlimentos = compraAlimentoDAO.listarTodas();
+    public BigDecimal calcularTotalEgresosAlimento(int idUsuario) throws SQLException {
+        List<CompraAlimento> gastoAlimentos = compraAlimentoDAO.listarTodas(idUsuario);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (CompraAlimento compra : gastoAlimentos) {
@@ -455,15 +471,16 @@ public class FinanzasService {
     /**
      * Calcula el gasto acumulado en compras de alimento balanceado dentro de un período.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Importe gastado en alimento durante el período.
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularEgresosAlimentoPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public BigDecimal calcularEgresosAlimentoPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        List<CompraAlimento> gastoAlimentos = compraAlimentoDAO.listarPorRangoFechas(desde, hasta);
+        List<CompraAlimento> gastoAlimentos = compraAlimentoDAO.listarPorRangoFechas(idUsuario, desde, hasta);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (CompraAlimento compra : gastoAlimentos) {
@@ -477,11 +494,12 @@ public class FinanzasService {
      * Calcula el volumen total histórico en kilogramos de alimento adquirido,
      * considerando bolsas estándar de {@value CompraAlimento#PESO_BOLSA_KG} kg.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @return Total histórico de kilogramos de alimento comprados.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public int calcularTotalKilogramosAlimento() throws SQLException {
-        List<CompraAlimento> compras = compraAlimentoDAO.listarTodas();
+    public int calcularTotalKilogramosAlimento(int idUsuario) throws SQLException {
+        List<CompraAlimento> compras = compraAlimentoDAO.listarTodas(idUsuario);
 
         int totalKg = 0;
         for (CompraAlimento compra : compras) {
@@ -494,15 +512,16 @@ public class FinanzasService {
      * Calcula el volumen en kilogramos de alimento adquirido dentro de un período,
      * considerando bolsas estándar de {@value CompraAlimento#PESO_BOLSA_KG} kg.
      *
+     * @param idUsuario Identificador del usuario propietario de las compras.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Kilogramos de alimento comprados en el período.
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public int calcularKilogramosAlimentoPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public int calcularKilogramosAlimentoPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        List<CompraAlimento> compras = compraAlimentoDAO.listarPorRangoFechas(desde, hasta);
+        List<CompraAlimento> compras = compraAlimentoDAO.listarPorRangoFechas(idUsuario, desde, hasta);
 
         int totalKg = 0;
         for (CompraAlimento compra : compras) {
@@ -514,11 +533,12 @@ public class FinanzasService {
     /**
      * Calcula el gasto total histórico acumulado en gastos generales operativos.
      *
+     * @param idUsuario Identificador del usuario propietario de los gastos.
      * @return Importe total de gastos generales.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularTotalGastosGenerales() throws SQLException {
-        List<GastoGeneral> gastoGenerales = gastoGeneralDAO.listarTodos();
+    public BigDecimal calcularTotalGastosGenerales(int idUsuario) throws SQLException {
+        List<GastoGeneral> gastoGenerales = gastoGeneralDAO.listarTodos(idUsuario);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (GastoGeneral gasto : gastoGenerales) {
@@ -531,15 +551,16 @@ public class FinanzasService {
     /**
      * Calcula el gasto acumulado en gastos generales operativos dentro de un período.
      *
+     * @param idUsuario Identificador del usuario propietario de los gastos.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Importe de gastos generales en el período.
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularGastosGeneralesPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public BigDecimal calcularGastosGeneralesPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        List<GastoGeneral> gastoGenerales = gastoGeneralDAO.listarPorRangoFechas(desde, hasta);
+        List<GastoGeneral> gastoGenerales = gastoGeneralDAO.listarPorRangoFechas(idUsuario, desde, hasta);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (GastoGeneral gasto : gastoGenerales) {
@@ -552,27 +573,29 @@ public class FinanzasService {
     /**
      * Calcula los egresos totales históricos del establecimiento (alimento + gastos generales).
      *
+     * @param idUsuario Identificador del usuario propietario de los egresos.
      * @return Suma total de egresos históricos.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularTotalEgresos() throws SQLException {
-        BigDecimal gastosAlimentos = calcularTotalEgresosAlimento();
-        BigDecimal gastosGenerales = calcularTotalGastosGenerales();
+    public BigDecimal calcularTotalEgresos(int idUsuario) throws SQLException {
+        BigDecimal gastosAlimentos = calcularTotalEgresosAlimento(idUsuario);
+        BigDecimal gastosGenerales = calcularTotalGastosGenerales(idUsuario);
         return gastosAlimentos.add(gastosGenerales);
     }
 
     /**
      * Calcula los egresos del establecimiento (alimento + gastos generales) dentro de un período.
      *
+     * @param idUsuario Identificador del usuario propietario de los egresos.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Suma de egresos del período.
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularEgresosPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
-        BigDecimal gastosAlimentos = calcularEgresosAlimentoPorRango(desde, hasta);
-        BigDecimal gastosGenerales = calcularGastosGeneralesPorRango(desde, hasta);
+    public BigDecimal calcularEgresosPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
+        BigDecimal gastosAlimentos = calcularEgresosAlimentoPorRango(idUsuario, desde, hasta);
+        BigDecimal gastosGenerales = calcularGastosGeneralesPorRango(idUsuario, desde, hasta);
         return gastosAlimentos.add(gastosGenerales);
     }
 
@@ -580,11 +603,12 @@ public class FinanzasService {
      * Calcula los ingresos reales históricos por ventas de maples concretadas ({@code vendido == true}).
      * Los pedidos pendientes no se contabilizan como ingreso efectivo.
      *
+     * @param idUsuario Identificador del usuario propietario de las ventas.
      * @return Importe total ingresado por pedidos vendidos.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularTotalIngresosVentas() throws SQLException {
-        List<Pedido> pedidos = pedidoDAO.listarTodos();
+    public BigDecimal calcularTotalIngresosVentas(int idUsuario) throws SQLException {
+        List<Pedido> pedidos = pedidoDAO.listarTodos(idUsuario);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (Pedido pedido : pedidos) {
@@ -599,15 +623,16 @@ public class FinanzasService {
      * Calcula los ingresos reales por ventas de maples concretadas ({@code vendido == true})
      * dentro de un período. Los pedidos pendientes no se contabilizan como ingreso efectivo.
      *
+     * @param idUsuario Identificador del usuario propietario de las ventas.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Importe ingresado por pedidos vendidos en el período.
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularIngresosVentasPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
+    public BigDecimal calcularIngresosVentasPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         validarRangoFechas(desde, hasta);
-        List<Pedido> pedidos = pedidoDAO.listarPorRangoFechas(desde, hasta);
+        List<Pedido> pedidos = pedidoDAO.listarPorRangoFechas(idUsuario, desde, hasta);
         BigDecimal monto = BigDecimal.ZERO;
 
         for (Pedido pedido : pedidos) {
@@ -621,27 +646,29 @@ public class FinanzasService {
     /**
      * Calcula el balance neto histórico (ingresos por ventas cobradas menos egresos totales).
      *
+     * @param idUsuario Identificador del usuario propietario del balance.
      * @return Resultado neto histórico (positivo indica ganancia; negativo indica pérdida).
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularBalanceNetoHistorico() throws SQLException {
-        BigDecimal ingresos = calcularTotalIngresosVentas();
-        BigDecimal egresos = calcularTotalEgresos();
+    public BigDecimal calcularBalanceNetoHistorico(int idUsuario) throws SQLException {
+        BigDecimal ingresos = calcularTotalIngresosVentas(idUsuario);
+        BigDecimal egresos = calcularTotalEgresos(idUsuario);
         return ingresos.subtract(egresos);
     }
 
     /**
      * Calcula el balance neto (ingresos por ventas cobradas menos egresos totales) en un período.
      *
+     * @param idUsuario Identificador del usuario propietario del balance.
      * @param desde Fecha inicial del período (inclusive).
      * @param hasta Fecha final del período (inclusive).
      * @return Resultado neto del período (positivo indica ganancia; negativo indica pérdida).
      * @throws IllegalArgumentException Si el rango de fechas es inválido.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public BigDecimal calcularBalanceNetoPorRango(LocalDate desde, LocalDate hasta) throws SQLException {
-        BigDecimal ingresos = calcularIngresosVentasPorRango(desde, hasta);
-        BigDecimal egresos = calcularEgresosPorRango(desde, hasta);
+    public BigDecimal calcularBalanceNetoPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
+        BigDecimal ingresos = calcularIngresosVentasPorRango(idUsuario, desde, hasta);
+        BigDecimal egresos = calcularEgresosPorRango(idUsuario, desde, hasta);
         return ingresos.subtract(egresos);
     }
 

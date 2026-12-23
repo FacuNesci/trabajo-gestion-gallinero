@@ -42,6 +42,12 @@ public class LoteController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -49,11 +55,11 @@ public class LoteController implements HttpHandler {
         try {
             if ("/api/lotes".equals(path) || "/api/lotes/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarLotes(exchange);
+                    listarLotes(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarLote(exchange);
+                    registrarLote(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/lotes", gson);
@@ -63,15 +69,15 @@ public class LoteController implements HttpHandler {
             if (path.startsWith("/api/lotes/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/lotes/".length()));
                 if ("GET".equalsIgnoreCase(method)) {
-                    buscarPorNumero(exchange, segmento);
+                    buscarPorNumero(exchange, segmento, idUsuario);
                     return;
                 }
                 if ("PUT".equalsIgnoreCase(method)) {
-                    actualizarLote(exchange, segmento);
+                    actualizarLote(exchange, segmento, idUsuario);
                     return;
                 }
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialLote(exchange, segmento);
+                    actualizarParcialLote(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/lotes/{nroLote}", gson);
@@ -91,8 +97,8 @@ public class LoteController implements HttpHandler {
         }
     }
 
-    private void listarLotes(HttpExchange exchange) throws SQLException, IOException {
-        List<Lote> lotes = loteService.listarLotes();
+    private void listarLotes(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<Lote> lotes = loteService.listarLotes(idUsuario);
         List<LoteResponseDTO> respuesta = new ArrayList<>();
         for (Lote lote : lotes) {
             respuesta.add(LoteResponseDTO.desdeEntidad(lote));
@@ -100,7 +106,7 @@ public class LoteController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void buscarPorNumero(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void buscarPorNumero(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int nroLote;
         try {
             nroLote = Integer.parseInt(segmento.trim());
@@ -109,7 +115,7 @@ public class LoteController implements HttpHandler {
             return;
         }
 
-        Optional<Lote> loteOpcional = loteService.buscarPorNumero(nroLote);
+        Optional<Lote> loteOpcional = loteService.buscarPorNumero(idUsuario, nroLote);
         if (loteOpcional.isEmpty()) {
             HttpUtils.enviarError(exchange, 404, "No existe el lote número " + nroLote, gson);
             return;
@@ -118,7 +124,7 @@ public class LoteController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteOpcional.get()), gson);
     }
 
-    private void actualizarLote(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarLote(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int nroLote;
         try {
             nroLote = Integer.parseInt(segmento.trim());
@@ -148,11 +154,11 @@ public class LoteController implements HttpHandler {
                 dto.getRaza()
         );
 
-        loteService.actualizarLote(loteActualizado);
+        loteService.actualizarLote(idUsuario, loteActualizado);
         HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteActualizado), gson);
     }
 
-    private void actualizarParcialLote(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialLote(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int nroLote = parsearNroLote(segmento);
         LoteUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, LoteUpdateDTO.class);
         if (dto == null) {
@@ -160,7 +166,7 @@ public class LoteController implements HttpHandler {
             return;
         }
 
-        Lote loteActualizado = loteService.actualizarLote(nroLote, dto);
+        Lote loteActualizado = loteService.actualizarLote(idUsuario, nroLote, dto);
         HttpUtils.enviarJson(exchange, 200, LoteResponseDTO.desdeEntidad(loteActualizado), gson);
     }
 
@@ -180,7 +186,7 @@ public class LoteController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarLote(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarLote(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         LoteRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, LoteRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -202,7 +208,7 @@ public class LoteController implements HttpHandler {
                 dto.getRaza()
         );
 
-        loteService.registrarLote(nuevoLote);
+        loteService.registrarLote(idUsuario, nuevoLote);
         HttpUtils.enviarJson(exchange, 201, LoteResponseDTO.desdeEntidad(nuevoLote), gson);
     }
 }

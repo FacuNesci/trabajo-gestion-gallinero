@@ -16,63 +16,70 @@ public interface PedidoDAO {
     /**
      * Inserta un nuevo pedido en la base de datos.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param pedido Objeto {@link Pedido} con los datos del pedido a registrar.
      * @throws SQLException Si ocurre un error de acceso o inserción en la base de datos.
      */
-    void insertarPedido(Pedido pedido) throws SQLException;
+    void insertarPedido(int idUsuario, Pedido pedido) throws SQLException;
 
     /**
      * Actualiza un pedido existente.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param pedido Entidad {@link Pedido} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
-    void actualizar(Pedido pedido) throws SQLException;
+    void actualizar(int idUsuario, Pedido pedido) throws SQLException;
 
     /**
      * Busca un pedido por su identificador único.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param idPedido Identificador único del pedido.
      * @return Un {@link Optional} que contiene el {@link Pedido} si existe, o vacío si no se encuentra.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    Optional<Pedido> buscarPorId(int idPedido) throws SQLException;
+    Optional<Pedido> buscarPorId(int idUsuario, int idPedido) throws SQLException;
 
     /**
      * Obtiene el listado completo de pedidos registrados, ordenados cronológicamente
      * desde el más reciente.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @return Lista de todos los {@link Pedido} registrados.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    List<Pedido> listarTodos() throws SQLException;
+    List<Pedido> listarTodos(int idUsuario) throws SQLException;
 
     /**
      * Lista los pedidos filtrando por su estado de venta/entrega.
      *
+     * @param idUsuario Identificador del usuario propietario de los pedidos.
      * @param vendido {@code true} para obtener pedidos ya vendidos/cobrados;
      *                {@code false} para obtener pedidos pendientes.
      * @return Lista de {@link Pedido} que coinciden con el estado indicado.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    List<Pedido> listarPorEstado(boolean vendido) throws SQLException;
+    List<Pedido> listarPorEstado(int idUsuario, boolean vendido) throws SQLException;
 
     /**
      * Lista los pedidos cuya fecha pactada se encuentra dentro de un rango de fechas inclusivo.
      *
+     * @param idUsuario  Identificador del usuario propietario de los pedidos.
      * @param fechaDesde Fecha inicial del rango de consulta (inclusive).
      * @param fechaHasta Fecha final del rango de consulta (inclusive).
      * @return Lista de {@link Pedido} programados dentro del período indicado.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    List<Pedido> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException;
+    List<Pedido> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException;
 
     /**
      * Actualiza el estado de un pedido marcándolo como vendido ({@code vendido = true}).
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param idPedido Identificador único del pedido a actualizar.
      * @return {@code true} si se actualizó el registro; {@code false} si no existía un pedido con ese ID.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
-    boolean marcarComoVendido(int idPedido) throws SQLException;
+    boolean marcarComoVendido(int idUsuario, int idPedido) throws SQLException;
 }

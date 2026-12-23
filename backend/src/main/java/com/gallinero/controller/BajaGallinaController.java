@@ -43,6 +43,12 @@ public class BajaGallinaController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -50,11 +56,11 @@ public class BajaGallinaController implements HttpHandler {
         try {
             if ("/api/bajas".equals(path) || "/api/bajas/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarBajas(exchange);
+                    listarBajas(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarBaja(exchange);
+                    registrarBaja(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/bajas", gson);
@@ -64,7 +70,7 @@ public class BajaGallinaController implements HttpHandler {
             if (path.startsWith("/api/bajas/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/bajas/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialBaja(exchange, segmento);
+                    actualizarParcialBaja(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/bajas/{idBaja}", gson);
@@ -84,7 +90,7 @@ public class BajaGallinaController implements HttpHandler {
         }
     }
 
-    private void listarBajas(HttpExchange exchange) throws SQLException, IOException {
+    private void listarBajas(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         Map<String, String> params = parsearQueryParams(exchange.getRequestURI().getRawQuery());
         String nroLoteStr = params.get("nroLote");
 
@@ -97,9 +103,9 @@ public class BajaGallinaController implements HttpHandler {
                 HttpUtils.enviarError(exchange, 400, "El parámetro nroLote debe ser un entero válido", gson);
                 return;
             }
-            registros = bajaGallinaService.listarPorLote(nroLote);
+            registros = bajaGallinaService.listarPorLote(idUsuario, nroLote);
         } else {
-            registros = bajaGallinaService.listarTodas();
+            registros = bajaGallinaService.listarTodas(idUsuario);
         }
 
         List<BajaGallinaResponseDTO> respuesta = new ArrayList<>();
@@ -110,7 +116,7 @@ public class BajaGallinaController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialBaja(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialBaja(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int idBaja = parsearIdBaja(segmento);
         BajaGallinaUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, BajaGallinaUpdateDTO.class);
         if (dto == null) {
@@ -118,7 +124,7 @@ public class BajaGallinaController implements HttpHandler {
             return;
         }
 
-        BajaGallina bajaActualizada = bajaGallinaService.actualizarBaja(idBaja, dto);
+        BajaGallina bajaActualizada = bajaGallinaService.actualizarBaja(idUsuario, idBaja, dto);
         HttpUtils.enviarJson(exchange, 200, BajaGallinaResponseDTO.desdeEntidad(bajaActualizada), gson);
     }
 
@@ -138,7 +144,7 @@ public class BajaGallinaController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarBaja(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarBaja(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         BajaGallinaRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, BajaGallinaRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -160,7 +166,7 @@ public class BajaGallinaController implements HttpHandler {
                 motivo
         );
 
-        bajaGallinaService.registrarBaja(nuevaBaja);
+        bajaGallinaService.registrarBaja(idUsuario, nuevaBaja);
         HttpUtils.enviarJson(exchange, 201, BajaGallinaResponseDTO.desdeEntidad(nuevaBaja), gson);
     }
 

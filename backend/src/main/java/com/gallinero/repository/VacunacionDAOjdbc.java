@@ -43,26 +43,27 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
      * </p>
      */
     @Override
-    public void insertarVacunacion(Vacunacion vacunacion) throws SQLException {
+    public void insertarVacunacion(int idUsuario, Vacunacion vacunacion) throws SQLException {
         String insert = "INSERT INTO gallinero.vacunacion "
-                + "(nro_lote, fecha_vacunacion, tipo_vacuna, dosis_o_via, proxima_fecha, observaciones) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+                + "(id_usuario, nro_lote, fecha_vacunacion, tipo_vacuna, dosis_o_via, proxima_fecha, observaciones) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement ps = conexion.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setInt(1, vacunacion.getNroLote());
-                ps.setDate(2, Date.valueOf(vacunacion.getFechaVacunacion()));
-                ps.setString(3, vacunacion.getTipoVacuna());
-                ps.setString(4, vacunacion.getDosisOVia());
+                ps.setInt(1, idUsuario);
+                ps.setInt(2, vacunacion.getNroLote());
+                ps.setDate(3, Date.valueOf(vacunacion.getFechaVacunacion()));
+                ps.setString(4, vacunacion.getTipoVacuna());
+                ps.setString(5, vacunacion.getDosisOVia());
 
                 if (vacunacion.getProximaFecha() != null) {
-                    ps.setDate(5, Date.valueOf(vacunacion.getProximaFecha()));
+                    ps.setDate(6, Date.valueOf(vacunacion.getProximaFecha()));
                 } else {
-                    ps.setNull(5, Types.DATE);
+                    ps.setNull(6, Types.DATE);
                 }
 
-                ps.setString(6, vacunacion.getObservaciones());
+                ps.setString(7, vacunacion.getObservaciones());
 
                 ps.executeUpdate();
 
@@ -83,13 +84,14 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
     /**
      * Actualiza una vacunación existente dentro de una transacción explícita.
      *
+     * @param idUsuario  Identificador del usuario propietario de la vacunación.
      * @param vacunacion Entidad {@link Vacunacion} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(Vacunacion vacunacion) throws SQLException {
+    public void actualizar(int idUsuario, Vacunacion vacunacion) throws SQLException {
         String update = "UPDATE gallinero.vacunacion SET nro_lote = ?, fecha_vacunacion = ?, tipo_vacuna = ?, "
-                + "dosis_o_via = ?, proxima_fecha = ?, observaciones = ? WHERE id_vacunacion = ?";
+                + "dosis_o_via = ?, proxima_fecha = ?, observaciones = ? WHERE id_vacunacion = ? AND id_usuario = ?";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
@@ -105,6 +107,7 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
                 }
                 ps.setString(6, vacunacion.getObservaciones());
                 ps.setInt(7, vacunacion.getIdVacunacion());
+                ps.setInt(8, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -127,14 +130,15 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
      * </p>
      */
     @Override
-    public Optional<Vacunacion> buscarPorId(int idVacunacion) throws SQLException {
+    public Optional<Vacunacion> buscarPorId(int idUsuario, int idVacunacion) throws SQLException {
         String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
-                + "WHERE id_vacunacion = ?";
+                + "WHERE id_vacunacion = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, idVacunacion);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearVacunacion(rs));
@@ -152,15 +156,16 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
      * </p>
      */
     @Override
-    public List<Vacunacion> listarPorLote(int nroLote) throws SQLException {
+    public List<Vacunacion> listarPorLote(int idUsuario, int nroLote) throws SQLException {
         List<Vacunacion> lista = new LinkedList<>();
         String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
-                + "WHERE nro_lote = ? ORDER BY fecha_vacunacion DESC";
+                + "WHERE nro_lote = ? AND id_usuario = ? ORDER BY fecha_vacunacion DESC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, nroLote);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapearVacunacion(rs));
@@ -179,16 +184,17 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
      * </p>
      */
     @Override
-    public List<Vacunacion> listarProximasVacunaciones(LocalDate fechaLimite) throws SQLException {
+    public List<Vacunacion> listarProximasVacunaciones(int idUsuario, LocalDate fechaLimite) throws SQLException {
         List<Vacunacion> lista = new LinkedList<>();
         String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
-                + "WHERE proxima_fecha IS NOT NULL AND proxima_fecha <= ? "
+                + "WHERE proxima_fecha IS NOT NULL AND proxima_fecha <= ? AND id_usuario = ? "
                 + "ORDER BY proxima_fecha ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setDate(1, Date.valueOf(fechaLimite));
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapearVacunacion(rs));
@@ -228,16 +234,18 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
      * El orden descendente por fecha_vacunacion deja primero las más recientes.
      */
     @Override
-    public List<Vacunacion> listarTodas() throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion ORDER BY fecha_vacunacion DESC, nro_lote ASC";
+    public List<Vacunacion> listarTodas(int idUsuario) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion WHERE id_usuario = ? ORDER BY fecha_vacunacion DESC, nro_lote ASC";
         List<Vacunacion> list = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            while (rs.next()) {
-                list.add(mapearVacunacion(rs));
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapearVacunacion(rs));
+                }
             }
         }
         return list;

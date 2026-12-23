@@ -41,18 +41,19 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public void insertarPedido(Pedido pedido) throws SQLException {
-        String insert = "INSERT INTO gallinero.pedido (fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, vendido) VALUES (?, ?, ?, ?, ?, ?)";
+    public void insertarPedido(int idUsuario, Pedido pedido) throws SQLException {
+        String insert = "INSERT INTO gallinero.pedido (id_usuario, fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, vendido) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setDate(1, Date.valueOf(pedido.getFechaPedido()));
-                ps.setBigDecimal(2, pedido.getCantidadMaples());
-                ps.setString(3, pedido.getTipoMaplePedido());
-                ps.setBigDecimal(4, pedido.getPrecioPorMaple());
-                ps.setString(5, pedido.getCliente());
-                ps.setBoolean(6, pedido.isVendido());
+                ps.setInt(1, idUsuario);
+                ps.setDate(2, Date.valueOf(pedido.getFechaPedido()));
+                ps.setBigDecimal(3, pedido.getCantidadMaples());
+                ps.setString(4, pedido.getTipoMaplePedido());
+                ps.setBigDecimal(5, pedido.getPrecioPorMaple());
+                ps.setString(6, pedido.getCliente());
+                ps.setBoolean(7, pedido.isVendido());
 
                 ps.executeUpdate();
 
@@ -73,13 +74,14 @@ public class PedidoDAOjdbc implements PedidoDAO {
     /**
      * Actualiza un pedido existente dentro de una transacción explícita.
      *
+     * @param idUsuario Identificador del usuario propietario del pedido.
      * @param pedido Entidad {@link Pedido} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(Pedido pedido) throws SQLException {
+    public void actualizar(int idUsuario, Pedido pedido) throws SQLException {
         String update = "UPDATE gallinero.pedido SET fecha_pedido = ?, cantidad_maples = ?, tipo_maple_pedido = ?, "
-                + "precio_por_maple = ?, cliente = ?, vendido = ? WHERE id_pedido = ?";
+                + "precio_por_maple = ?, cliente = ?, vendido = ? WHERE id_pedido = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
@@ -95,6 +97,7 @@ public class PedidoDAOjdbc implements PedidoDAO {
                 }
                 ps.setBoolean(6, pedido.isVendido());
                 ps.setInt(7, pedido.getIdPedido());
+                ps.setInt(8, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -116,12 +119,13 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public Optional<Pedido> buscarPorId(int idPedido) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE id_pedido = ?";
+    public Optional<Pedido> buscarPorId(int idUsuario, int idPedido) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE id_pedido = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
             ps.setInt(1, idPedido);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearPedido(rs));
@@ -138,15 +142,17 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public List<Pedido> listarTodos() throws SQLException {
+    public List<Pedido> listarTodos(int idUsuario) throws SQLException {
         List<Pedido> list = new LinkedList<>();
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido ORDER BY fecha_pedido DESC, id_pedido DESC";
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE id_usuario = ? ORDER BY fecha_pedido DESC, id_pedido DESC";
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapearPedido(rs));
+             PreparedStatement ps = connection.prepareStatement(query)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapearPedido(rs));
+                }
             }
         }
         return list;
@@ -160,13 +166,14 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public List<Pedido> listarPorEstado(boolean vendido) throws SQLException {
+    public List<Pedido> listarPorEstado(int idUsuario, boolean vendido) throws SQLException {
         List<Pedido> list = new LinkedList<>();
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE vendido = ? ORDER BY fecha_pedido ASC, id_pedido ASC";
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE vendido = ? AND id_usuario = ? ORDER BY fecha_pedido ASC, id_pedido ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
             ps.setBoolean(1, vendido);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapearPedido(rs));
@@ -183,14 +190,15 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public List<Pedido> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<Pedido> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
         List<Pedido> list = new LinkedList<>();
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE fecha_pedido BETWEEN ? AND ? ORDER BY fecha_pedido ASC, id_pedido ASC";
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE fecha_pedido BETWEEN ? AND ? AND id_usuario = ? ORDER BY fecha_pedido ASC, id_pedido ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
             ps.setDate(1, Date.valueOf(fechaDesde));
             ps.setDate(2, Date.valueOf(fechaHasta));
+            ps.setInt(3, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapearPedido(rs));
@@ -207,13 +215,14 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public boolean marcarComoVendido(int idPedido) throws SQLException {
-        String update = "UPDATE gallinero.pedido SET vendido = TRUE WHERE id_pedido = ?";
+    public boolean marcarComoVendido(int idUsuario, int idPedido) throws SQLException {
+        String update = "UPDATE gallinero.pedido SET vendido = TRUE WHERE id_pedido = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(update)) {
                 ps.setInt(1, idPedido);
+                ps.setInt(2, idUsuario);
                 int filasAfectadas = ps.executeUpdate();
                 connection.commit();
                 return filasAfectadas > 0;

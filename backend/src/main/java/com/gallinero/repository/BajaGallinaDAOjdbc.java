@@ -42,17 +42,18 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
      * </p>
      */
     @Override
-    public void insertarBaja(BajaGallina baja) throws SQLException {
-        String insert = "INSERT INTO gallinero.baja_gallina " + "(nro_lote, fecha_baja, cantidad_bajas, motivo) " + "VALUES (?, ?, ?, ?)";
+    public void insertarBaja(int idUsuario, BajaGallina baja) throws SQLException {
+        String insert = "INSERT INTO gallinero.baja_gallina " + "(id_usuario, nro_lote, fecha_baja, cantidad_bajas, motivo) " + "VALUES (?, ?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
 
-                ps.setInt(1, baja.getNroLote());
-                ps.setDate(2, Date.valueOf(baja.getFechaBaja()));
-                ps.setInt(3, baja.getCantidadBajas());
-                ps.setString(4, baja.getMotivo());
+                ps.setInt(1, idUsuario);
+                ps.setInt(2, baja.getNroLote());
+                ps.setDate(3, Date.valueOf(baja.getFechaBaja()));
+                ps.setInt(4, baja.getCantidadBajas());
+                ps.setString(5, baja.getMotivo());
 
                 ps.executeUpdate();
 
@@ -73,13 +74,14 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
     /**
      * Actualiza una baja de gallinas dentro de una transacción explícita.
      *
+     * @param idUsuario Identificador del usuario propietario de la baja.
      * @param baja Entidad {@link BajaGallina} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(BajaGallina baja) throws SQLException {
+    public void actualizar(int idUsuario, BajaGallina baja) throws SQLException {
         String update = "UPDATE gallinero.baja_gallina SET nro_lote = ?, fecha_baja = ?, cantidad_bajas = ?, "
-                + "motivo = ? WHERE id_baja = ?";
+                + "motivo = ? WHERE id_baja = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
@@ -89,6 +91,7 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
                 ps.setInt(3, baja.getCantidadBajas());
                 ps.setString(4, baja.getMotivo());
                 ps.setInt(5, baja.getIdBaja());
+                ps.setInt(6, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -111,13 +114,14 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
      * </p>
      */
     @Override
-    public Optional<BajaGallina> buscarPorId(int idBaja) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE id_baja = ?";
+    public Optional<BajaGallina> buscarPorId(int idUsuario, int idBaja) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE id_baja = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, idBaja);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearBajaGallina(rs));
@@ -135,14 +139,15 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
      * </p>
      */
     @Override
-    public List<BajaGallina> listarPorLote(int nroLote) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE nro_lote = ? ORDER BY fecha_baja DESC";
+    public List<BajaGallina> listarPorLote(int idUsuario, int nroLote) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE nro_lote = ? AND id_usuario = ? ORDER BY fecha_baja DESC";
         List<BajaGallina> list = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, nroLote);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapearBajaGallina(rs));
@@ -160,8 +165,8 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
      * </p>
      */
     @Override
-    public List<BajaGallina> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE fecha_baja BETWEEN ? AND ? " + "ORDER BY fecha_baja ASC, nro_lote ASC";
+    public List<BajaGallina> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina " + "WHERE fecha_baja BETWEEN ? AND ? AND id_usuario = ? " + "ORDER BY fecha_baja ASC, nro_lote ASC";
         List<BajaGallina> list = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
@@ -169,6 +174,7 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
 
             ps.setDate(1, Date.valueOf(fechaDesde));
             ps.setDate(2, Date.valueOf(fechaHasta));
+            ps.setInt(3, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapearBajaGallina(rs));
@@ -201,16 +207,18 @@ public class BajaGallinaDAOjdbc implements BajaGallinaDAO {
      * El orden descendente por fecha_baja deja primero las bajas más recientes.
      */
     @Override
-    public List<BajaGallina> listarTodas() throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina ORDER BY fecha_baja DESC, nro_lote ASC";
+    public List<BajaGallina> listarTodas(int idUsuario) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.baja_gallina WHERE id_usuario = ? ORDER BY fecha_baja DESC, nro_lote ASC";
         List<BajaGallina> list = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
-            PreparedStatement ps = connection.prepareStatement(query);
-            ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = connection.prepareStatement(query)) {
 
-            while (rs.next()) {
-                list.add(mapearBajaGallina(rs));
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapearBajaGallina(rs));
+                }
             }
         }
         return list;

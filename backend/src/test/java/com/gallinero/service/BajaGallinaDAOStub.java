@@ -6,7 +6,9 @@ import com.gallinero.repository.BajaGallinaDAO;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,22 +16,17 @@ import java.util.Optional;
  */
 public class BajaGallinaDAOStub implements BajaGallinaDAO {
 
-    private final List<BajaGallina> bajas = new ArrayList<BajaGallina>();
+    private final Map<Integer, List<BajaGallina>> bajasPorUsuario = new HashMap<Integer, List<BajaGallina>>();
     private int secuenciaId = 1;
 
     @Override
-    public void insertarBaja(BajaGallina baja) throws SQLException {
-        BajaGallina copia = copiarBaja(baja);
-        if (copia.getIdBaja() <= 0) {
-            copia.setIdBaja(secuenciaId);
-            secuenciaId = secuenciaId + 1;
-            baja.setIdBaja(copia.getIdBaja());
-        }
-        bajas.add(copia);
+    public void insertarBaja(int idUsuario, BajaGallina baja) throws SQLException {
+        guardarBaja(idUsuario, baja);
     }
 
     @Override
-    public Optional<BajaGallina> buscarPorId(int idBaja) throws SQLException {
+    public Optional<BajaGallina> buscarPorId(int idUsuario, int idBaja) throws SQLException {
+        List<BajaGallina> bajas = obtenerBajas(idUsuario);
         for (int i = 0; i < bajas.size(); i++) {
             BajaGallina baja = bajas.get(i);
             if (baja.getIdBaja() == idBaja) {
@@ -40,7 +37,8 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
     }
 
     @Override
-    public List<BajaGallina> listarPorLote(int nroLote) throws SQLException {
+    public List<BajaGallina> listarPorLote(int idUsuario, int nroLote) throws SQLException {
+        List<BajaGallina> bajas = obtenerBajas(idUsuario);
         List<BajaGallina> resultado = new ArrayList<BajaGallina>();
         for (int i = 0; i < bajas.size(); i++) {
             BajaGallina baja = bajas.get(i);
@@ -52,7 +50,8 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
     }
 
     @Override
-    public List<BajaGallina> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<BajaGallina> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<BajaGallina> bajas = obtenerBajas(idUsuario);
         List<BajaGallina> resultado = new ArrayList<BajaGallina>();
         for (int i = 0; i < bajas.size(); i++) {
             BajaGallina baja = bajas.get(i);
@@ -67,7 +66,8 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
     }
 
     @Override
-    public void actualizar(BajaGallina baja) throws SQLException {
+    public void actualizar(int idUsuario, BajaGallina baja) throws SQLException {
+        List<BajaGallina> bajas = obtenerBajas(idUsuario);
         for (int i = 0; i < bajas.size(); i++) {
             BajaGallina guardada = bajas.get(i);
             if (guardada.getIdBaja() == baja.getIdBaja()) {
@@ -81,13 +81,27 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
         throw new IllegalArgumentException("No existe una baja registrada con el ID: " + baja.getIdBaja());
     }
 
-    public void agregarBaja(BajaGallina baja) {
+    public void agregarBaja(int idUsuario, BajaGallina baja) {
+        guardarBaja(idUsuario, baja);
+    }
+
+    private void guardarBaja(int idUsuario, BajaGallina baja) {
         BajaGallina copia = copiarBaja(baja);
         if (copia.getIdBaja() <= 0) {
             copia.setIdBaja(secuenciaId);
             secuenciaId = secuenciaId + 1;
+            baja.setIdBaja(copia.getIdBaja());
         }
-        bajas.add(copia);
+        obtenerBajas(idUsuario).add(copia);
+    }
+
+    private List<BajaGallina> obtenerBajas(int idUsuario) {
+        List<BajaGallina> bajas = bajasPorUsuario.get(idUsuario);
+        if (bajas == null) {
+            bajas = new ArrayList<BajaGallina>();
+            bajasPorUsuario.put(idUsuario, bajas);
+        }
+        return bajas;
     }
 
     private BajaGallina copiarBaja(BajaGallina baja) {
@@ -104,8 +118,7 @@ public class BajaGallinaDAOStub implements BajaGallinaDAO {
     }
 
     @Override
-    public List<BajaGallina> listarTodas() throws SQLException {
-        // TODO Auto-generated method stub
+    public List<BajaGallina> listarTodas(int idUsuario) throws SQLException {
         throw new UnsupportedOperationException("Unimplemented method 'listarTodas'");
     }
 }

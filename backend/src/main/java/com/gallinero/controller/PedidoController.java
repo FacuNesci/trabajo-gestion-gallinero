@@ -39,6 +39,12 @@ public class PedidoController implements HttpHandler {
         if (HttpUtils.manejarCorsYPreflight(exchange)) {
             return;
         }
+        Integer idUsuarioAutenticado = HttpUtils.extraerUsuarioAutenticado(exchange);
+        if (idUsuarioAutenticado == null) {
+            HttpUtils.enviarError(exchange, 401, "No autorizado", gson);
+            return;
+        }
+        int idUsuario = idUsuarioAutenticado;
 
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
@@ -46,11 +52,11 @@ public class PedidoController implements HttpHandler {
         try {
             if ("/api/pedidos".equals(path) || "/api/pedidos/".equals(path)) {
                 if ("GET".equalsIgnoreCase(method)) {
-                    listarPedidos(exchange);
+                    listarPedidos(exchange, idUsuario);
                     return;
                 }
                 if ("POST".equalsIgnoreCase(method)) {
-                    registrarPedido(exchange);
+                    registrarPedido(exchange, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/pedidos", gson);
@@ -60,7 +66,7 @@ public class PedidoController implements HttpHandler {
             if (path.startsWith("/api/pedidos/")) {
                 String segmento = quitarBarraFinal(path.substring("/api/pedidos/".length()));
                 if ("PATCH".equalsIgnoreCase(method)) {
-                    actualizarParcialPedido(exchange, segmento);
+                    actualizarParcialPedido(exchange, segmento, idUsuario);
                     return;
                 }
                 HttpUtils.enviarError(exchange, 405, "Método HTTP no permitido para /api/pedidos/{idPedido}", gson);
@@ -80,8 +86,8 @@ public class PedidoController implements HttpHandler {
         }
     }
 
-    private void listarPedidos(HttpExchange exchange) throws SQLException, IOException {
-        List<Pedido> pedidos = finanzasService.listarPedidos();
+    private void listarPedidos(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
+        List<Pedido> pedidos = finanzasService.listarPedidos(idUsuario);
         List<PedidoResponseDTO> respuesta = new ArrayList<PedidoResponseDTO>();
         for (Pedido pedido : pedidos) {
             respuesta.add(PedidoResponseDTO.desdeEntidad(pedido));
@@ -89,7 +95,7 @@ public class PedidoController implements HttpHandler {
         HttpUtils.enviarJson(exchange, 200, respuesta, gson);
     }
 
-    private void actualizarParcialPedido(HttpExchange exchange, String segmento) throws SQLException, IOException {
+    private void actualizarParcialPedido(HttpExchange exchange, String segmento, int idUsuario) throws SQLException, IOException {
         int idPedido = parsearIdPedido(segmento);
         PedidoUpdateDTO dto = HttpUtils.leerBodyJson(exchange, gson, PedidoUpdateDTO.class);
         if (dto == null) {
@@ -97,7 +103,7 @@ public class PedidoController implements HttpHandler {
             return;
         }
 
-        Pedido pedidoActualizado = finanzasService.actualizarPedido(idPedido, dto);
+        Pedido pedidoActualizado = finanzasService.actualizarPedido(idUsuario, idPedido, dto);
         HttpUtils.enviarJson(exchange, 200, PedidoResponseDTO.desdeEntidad(pedidoActualizado), gson);
     }
 
@@ -117,7 +123,7 @@ public class PedidoController implements HttpHandler {
         return resultado;
     }
 
-    private void registrarPedido(HttpExchange exchange) throws SQLException, IOException {
+    private void registrarPedido(HttpExchange exchange, int idUsuario) throws SQLException, IOException {
         PedidoRequestDTO dto = HttpUtils.leerBodyJson(exchange, gson, PedidoRequestDTO.class);
         if (dto == null) {
             HttpUtils.enviarError(exchange, 400, "El cuerpo JSON es obligatorio", gson);
@@ -143,7 +149,7 @@ public class PedidoController implements HttpHandler {
                 dto.isVendido()
         );
 
-        finanzasService.registrarPedido(nuevoPedido);
+        finanzasService.registrarPedido(idUsuario, nuevoPedido);
         HttpUtils.enviarJson(exchange, 201, PedidoResponseDTO.desdeEntidad(nuevoPedido), gson);
     }
 }

@@ -38,16 +38,17 @@ public class LoteService {
     /**
      * Valida y registra un nuevo lote de gallinas en el sistema.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param lote Entidad {@link Lote} a registrar.
      * @throws IllegalArgumentException Si los datos del lote son inválidos o el número de lote ya existe.
      * @throws SQLException             Si ocurre un error de persistencia.
      */
-    public void registrarLote(Lote lote) throws SQLException{
+    public void registrarLote(int idUsuario, Lote lote) throws SQLException{
         validarDatosLote(lote);
 
-        if(loteDAO.buscarPorNumero(lote.getNroLote()).isPresent()) throw new IllegalArgumentException("Ya existe un lote registrado con el número " + lote.getNroLote() + ".");
+        if(loteDAO.buscarPorNumero(idUsuario, lote.getNroLote()).isPresent()) throw new IllegalArgumentException("Ya existe un lote registrado con el número " + lote.getNroLote() + ".");
 
-        loteDAO.insertarLote(lote);
+        loteDAO.insertarLote(idUsuario, lote);
     }
 
     /**
@@ -79,28 +80,30 @@ public class LoteService {
     /**
      * Valida y actualiza un lote existente.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param lote Entidad {@link Lote} con los datos actualizados a persistir.
      * @throws IllegalArgumentException Si los datos son inválidos o el lote no existe.
      * @throws SQLException             Si ocurre un error de persistencia.
      */
-    public void actualizarLote(Lote lote) throws SQLException{
+    public void actualizarLote(int idUsuario, Lote lote) throws SQLException{
         validarDatosLote(lote);
 
-        if(loteDAO.buscarPorNumero(lote.getNroLote()).isEmpty()) throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote() + ".");
+        if(loteDAO.buscarPorNumero(idUsuario, lote.getNroLote()).isEmpty()) throw new IllegalArgumentException("No existe el lote número " + lote.getNroLote() + ".");
 
-        loteDAO.actualizarLote(lote);
+        loteDAO.actualizarLote(idUsuario, lote);
     }
 
     /**
      * Aplica una actualización parcial a un lote existente.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número identificador del lote a modificar.
      * @param dto     Campos a actualizar. Solo se aplican los valores no nulos.
      * @return El lote con los valores ya actualizados.
      * @throws IllegalArgumentException Si el identificador es inválido, el lote no existe o los datos finales no son válidos.
      * @throws SQLException             Si ocurre un error de persistencia.
      */
-    public Lote actualizarLote(int nroLote, LoteUpdateDTO dto) throws SQLException {
+    public Lote actualizarLote(int idUsuario, int nroLote, LoteUpdateDTO dto) throws SQLException {
         if (nroLote <= 0) {
             throw new IllegalArgumentException("El nro_lote debe ser mayor a 0");
         }
@@ -108,7 +111,7 @@ public class LoteService {
             throw new IllegalArgumentException("Los datos de actualización del lote son obligatorios");
         }
 
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, nroLote);
         if (loteOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe el lote número " + nroLote + ".");
         }
@@ -128,7 +131,7 @@ public class LoteService {
         }
 
         validarDatosLote(lote);
-        loteDAO.actualizar(lote);
+        loteDAO.actualizar(idUsuario, lote);
         return lote;
     }
 
@@ -156,30 +159,32 @@ public class LoteService {
     /**
      * Busca un lote por su número identificador.
      *
+     * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote.
      * @return Un {@link Optional} con el lote encontrado, o vacío si no existe.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    public Optional<Lote> buscarPorNumero(int nroLote) throws SQLException {
-        return loteDAO.buscarPorNumero(nroLote);
+    public Optional<Lote> buscarPorNumero(int idUsuario, int nroLote) throws SQLException {
+        return loteDAO.buscarPorNumero(idUsuario, nroLote);
     }
 
 
     /**
      * Calcula las semanas de vida cumplidas por un lote hasta una fecha dada.
      *
+     * @param idUsuario       Identificador del usuario propietario del lote.
      * @param nroLote         Número del lote a consultar.
      * @param fechaReferencia Fecha hasta la cual se calcula la edad.
      * @return Cantidad entera de semanas transcurridas desde el nacimiento.
      * @throws IllegalArgumentException Si la fecha es nula, el lote no existe o la fecha es anterior al nacimiento.
      * @throws SQLException             Si ocurre un error al consultar la base de datos.
      */
-    public long calcularSemanasDeVida(int nroLote, LocalDate fechaReferencia) throws SQLException {
+    public long calcularSemanasDeVida(int idUsuario, int nroLote, LocalDate fechaReferencia) throws SQLException {
         if (fechaReferencia == null) {
             throw new IllegalArgumentException("La fecha de referencia no puede ser nula.");
         }
 
-        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(nroLote);
+        Optional<Lote> loteOpcional = loteDAO.buscarPorNumero(idUsuario, nroLote);
 
         if (loteOpcional.isEmpty()) {
             throw new IllegalArgumentException("No existe el lote número " + nroLote + ".");
@@ -200,11 +205,12 @@ public class LoteService {
     /**
     * Lista todos los lotes registrados ordenados por número.
     *
+    * @param idUsuario Identificador del usuario propietario de los lotes.
     * @return Lista de lotes existentes.
     * @throws SQLException Si ocurre un error al consultar la base de datos.
     */
-    public List<Lote> listarLotes() throws SQLException {
-        return loteDAO.listarLotes();
+    public List<Lote> listarLotes(int idUsuario) throws SQLException {
+        return loteDAO.listarLotes(idUsuario);
     }
 
 }

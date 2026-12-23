@@ -39,15 +39,16 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
      * </p>
      */
     @Override
-    public void insertarGasto(GastoGeneral gasto) throws SQLException {
-        String insert = "INSERT INTO gasto_general (fecha_gasto, descripcion_gasto, monto) VALUES (?, ?, ?)";
+    public void insertarGasto(int idUsuario, GastoGeneral gasto) throws SQLException {
+        String insert = "INSERT INTO gasto_general (id_usuario, fecha_gasto, descripcion_gasto, monto) VALUES (?, ?, ?, ?)";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement ps = conexion.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setDate(1, Date.valueOf(gasto.getFechaGasto()));
-                ps.setString(2, gasto.getDescripcion());
-                ps.setBigDecimal(3, gasto.getMonto());
+                ps.setInt(1, idUsuario);
+                ps.setDate(2, Date.valueOf(gasto.getFechaGasto()));
+                ps.setString(3, gasto.getDescripcion());
+                ps.setBigDecimal(4, gasto.getMonto());
 
                 ps.executeUpdate();
 
@@ -68,12 +69,13 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
     /**
      * Actualiza un gasto general existente dentro de una transacción explícita.
      *
+     * @param idUsuario Identificador del usuario propietario del gasto.
      * @param gasto Entidad {@link GastoGeneral} con los valores finales a persistir.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
     @Override
-    public void actualizar(GastoGeneral gasto) throws SQLException {
-        String update = "UPDATE gasto_general SET fecha_gasto = ?, descripcion_gasto = ?, monto = ? WHERE id_gasto = ?";
+    public void actualizar(int idUsuario, GastoGeneral gasto) throws SQLException {
+        String update = "UPDATE gasto_general SET fecha_gasto = ?, descripcion_gasto = ?, monto = ? WHERE id_gasto = ? AND id_usuario = ?";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
@@ -82,6 +84,7 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
                 ps.setString(2, gasto.getDescripcion());
                 ps.setBigDecimal(3, gasto.getMonto());
                 ps.setInt(4, gasto.getIdGasto());
+                ps.setInt(5, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -103,12 +106,13 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
      * </p>
      */
     @Override
-    public Optional<GastoGeneral> buscarPorId(int idGasto) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gasto_general WHERE id_gasto = ?";
+    public Optional<GastoGeneral> buscarPorId(int idUsuario, int idGasto) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gasto_general WHERE id_gasto = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
             ps.setInt(1, idGasto);
+            ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapearGastoGeneral(rs));
@@ -125,15 +129,17 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
      * </p>
      */
     @Override
-    public List<GastoGeneral> listarTodos() throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gasto_general ORDER BY fecha_gasto DESC, id_gasto DESC";
+    public List<GastoGeneral> listarTodos(int idUsuario) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gasto_general WHERE id_usuario = ? ORDER BY fecha_gasto DESC, id_gasto DESC";
         List<GastoGeneral> list = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
-             PreparedStatement ps = connection.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapearGastoGeneral(rs));
+             PreparedStatement ps = connection.prepareStatement(query)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapearGastoGeneral(rs));
+                }
             }
         }
         return list;
@@ -146,14 +152,15 @@ public class GastoGeneralDAOjdbc implements GastoGeneralDAO {
      * </p>
      */
     @Override
-    public List<GastoGeneral> listarPorRangoFechas(LocalDate desde, LocalDate hasta) throws SQLException {
-        String query = "SELECT " + COLUMNAS + " FROM gasto_general WHERE fecha_gasto BETWEEN ? AND ? ORDER BY fecha_gasto ASC, id_gasto ASC";
+    public List<GastoGeneral> listarPorRangoFechas(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gasto_general WHERE fecha_gasto BETWEEN ? AND ? AND id_usuario = ? ORDER BY fecha_gasto ASC, id_gasto ASC";
         List<GastoGeneral> lista = new LinkedList<>();
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
             ps.setDate(1, Date.valueOf(desde));
             ps.setDate(2, Date.valueOf(hasta));
+            ps.setInt(3, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapearGastoGeneral(rs));

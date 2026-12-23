@@ -6,7 +6,9 @@ import com.gallinero.repository.GastoGeneralDAO;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,22 +16,17 @@ import java.util.Optional;
  */
 public class GastoGeneralDAOStub implements GastoGeneralDAO {
 
-    private final List<GastoGeneral> gastos = new ArrayList<GastoGeneral>();
+    private final Map<Integer, List<GastoGeneral>> gastosPorUsuario = new HashMap<Integer, List<GastoGeneral>>();
     private int secuenciaId = 1;
 
     @Override
-    public void insertarGasto(GastoGeneral gasto) throws SQLException {
-        GastoGeneral copia = copiarGasto(gasto);
-        if (copia.getIdGasto() <= 0) {
-            copia.setIdGasto(secuenciaId);
-            secuenciaId = secuenciaId + 1;
-            gasto.setIdGasto(copia.getIdGasto());
-        }
-        gastos.add(copia);
+    public void insertarGasto(int idUsuario, GastoGeneral gasto) throws SQLException {
+        guardarGasto(idUsuario, gasto);
     }
 
     @Override
-    public Optional<GastoGeneral> buscarPorId(int idGasto) throws SQLException {
+    public Optional<GastoGeneral> buscarPorId(int idUsuario, int idGasto) throws SQLException {
+        List<GastoGeneral> gastos = obtenerGastos(idUsuario);
         for (int i = 0; i < gastos.size(); i++) {
             GastoGeneral gasto = gastos.get(i);
             if (gasto.getIdGasto() == idGasto) {
@@ -40,7 +37,8 @@ public class GastoGeneralDAOStub implements GastoGeneralDAO {
     }
 
     @Override
-    public List<GastoGeneral> listarTodos() throws SQLException {
+    public List<GastoGeneral> listarTodos(int idUsuario) throws SQLException {
+        List<GastoGeneral> gastos = obtenerGastos(idUsuario);
         List<GastoGeneral> resultado = new ArrayList<GastoGeneral>();
         for (int i = 0; i < gastos.size(); i++) {
             resultado.add(copiarGasto(gastos.get(i)));
@@ -49,7 +47,8 @@ public class GastoGeneralDAOStub implements GastoGeneralDAO {
     }
 
     @Override
-    public List<GastoGeneral> listarPorRangoFechas(LocalDate desde, LocalDate hasta) throws SQLException {
+    public List<GastoGeneral> listarPorRangoFechas(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
+        List<GastoGeneral> gastos = obtenerGastos(idUsuario);
         List<GastoGeneral> resultado = new ArrayList<GastoGeneral>();
         for (int i = 0; i < gastos.size(); i++) {
             GastoGeneral gasto = gastos.get(i);
@@ -64,7 +63,8 @@ public class GastoGeneralDAOStub implements GastoGeneralDAO {
     }
 
     @Override
-    public void actualizar(GastoGeneral gasto) throws SQLException {
+    public void actualizar(int idUsuario, GastoGeneral gasto) throws SQLException {
+        List<GastoGeneral> gastos = obtenerGastos(idUsuario);
         for (int i = 0; i < gastos.size(); i++) {
             GastoGeneral guardado = gastos.get(i);
             if (guardado.getIdGasto() == gasto.getIdGasto()) {
@@ -77,13 +77,27 @@ public class GastoGeneralDAOStub implements GastoGeneralDAO {
         throw new IllegalArgumentException("No existe un gasto registrado con el ID: " + gasto.getIdGasto());
     }
 
-    public void agregarGasto(GastoGeneral gasto) {
+    public void agregarGasto(int idUsuario, GastoGeneral gasto) {
+        guardarGasto(idUsuario, gasto);
+    }
+
+    private void guardarGasto(int idUsuario, GastoGeneral gasto) {
         GastoGeneral copia = copiarGasto(gasto);
         if (copia.getIdGasto() <= 0) {
             copia.setIdGasto(secuenciaId);
             secuenciaId = secuenciaId + 1;
+            gasto.setIdGasto(copia.getIdGasto());
         }
-        gastos.add(copia);
+        obtenerGastos(idUsuario).add(copia);
+    }
+
+    private List<GastoGeneral> obtenerGastos(int idUsuario) {
+        List<GastoGeneral> gastos = gastosPorUsuario.get(idUsuario);
+        if (gastos == null) {
+            gastos = new ArrayList<GastoGeneral>();
+            gastosPorUsuario.put(idUsuario, gastos);
+        }
+        return gastos;
     }
 
     private GastoGeneral copiarGasto(GastoGeneral gasto) {

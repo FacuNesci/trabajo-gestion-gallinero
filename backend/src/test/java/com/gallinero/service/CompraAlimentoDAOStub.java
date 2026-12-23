@@ -6,7 +6,9 @@ import com.gallinero.repository.CompraAlimentoDAO;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,22 +16,17 @@ import java.util.Optional;
  */
 public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
 
-    private final List<CompraAlimento> compras = new ArrayList<CompraAlimento>();
+    private final Map<Integer, List<CompraAlimento>> comprasPorUsuario = new HashMap<Integer, List<CompraAlimento>>();
     private int secuenciaId = 1;
 
     @Override
-    public void insertarCompra(CompraAlimento compra) throws SQLException {
-        CompraAlimento copia = copiarCompra(compra);
-        if (copia.getIdCompra() <= 0) {
-            copia.setIdCompra(secuenciaId);
-            secuenciaId = secuenciaId + 1;
-            compra.setIdCompra(copia.getIdCompra());
-        }
-        compras.add(copia);
+    public void insertarCompra(int idUsuario, CompraAlimento compra) throws SQLException {
+        guardarCompra(idUsuario, compra);
     }
 
     @Override
-    public Optional<CompraAlimento> buscarPorId(int idCompra) throws SQLException {
+    public Optional<CompraAlimento> buscarPorId(int idUsuario, int idCompra) throws SQLException {
+        List<CompraAlimento> compras = obtenerCompras(idUsuario);
         for (int i = 0; i < compras.size(); i++) {
             CompraAlimento compra = compras.get(i);
             if (compra.getIdCompra() == idCompra) {
@@ -40,7 +37,8 @@ public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
     }
 
     @Override
-    public List<CompraAlimento> listarTodas() throws SQLException {
+    public List<CompraAlimento> listarTodas(int idUsuario) throws SQLException {
+        List<CompraAlimento> compras = obtenerCompras(idUsuario);
         List<CompraAlimento> resultado = new ArrayList<CompraAlimento>();
         for (int i = 0; i < compras.size(); i++) {
             resultado.add(copiarCompra(compras.get(i)));
@@ -49,7 +47,8 @@ public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
     }
 
     @Override
-    public List<CompraAlimento> listarPorRangoFechas(LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+    public List<CompraAlimento> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<CompraAlimento> compras = obtenerCompras(idUsuario);
         List<CompraAlimento> resultado = new ArrayList<CompraAlimento>();
         for (int i = 0; i < compras.size(); i++) {
             CompraAlimento compra = compras.get(i);
@@ -64,7 +63,8 @@ public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
     }
 
     @Override
-    public void actualizar(CompraAlimento compra) throws SQLException {
+    public void actualizar(int idUsuario, CompraAlimento compra) throws SQLException {
+        List<CompraAlimento> compras = obtenerCompras(idUsuario);
         for (int i = 0; i < compras.size(); i++) {
             CompraAlimento guardada = compras.get(i);
             if (guardada.getIdCompra() == compra.getIdCompra()) {
@@ -79,13 +79,27 @@ public class CompraAlimentoDAOStub implements CompraAlimentoDAO {
         throw new IllegalArgumentException("No existe una compra registrada con el ID: " + compra.getIdCompra());
     }
 
-    public void agregarCompra(CompraAlimento compra) {
+    public void agregarCompra(int idUsuario, CompraAlimento compra) {
+        guardarCompra(idUsuario, compra);
+    }
+
+    private void guardarCompra(int idUsuario, CompraAlimento compra) {
         CompraAlimento copia = copiarCompra(compra);
         if (copia.getIdCompra() <= 0) {
             copia.setIdCompra(secuenciaId);
             secuenciaId = secuenciaId + 1;
+            compra.setIdCompra(copia.getIdCompra());
         }
-        compras.add(copia);
+        obtenerCompras(idUsuario).add(copia);
+    }
+
+    private List<CompraAlimento> obtenerCompras(int idUsuario) {
+        List<CompraAlimento> compras = comprasPorUsuario.get(idUsuario);
+        if (compras == null) {
+            compras = new ArrayList<CompraAlimento>();
+            comprasPorUsuario.put(idUsuario, compras);
+        }
+        return compras;
     }
 
     private CompraAlimento copiarCompra(CompraAlimento compra) {

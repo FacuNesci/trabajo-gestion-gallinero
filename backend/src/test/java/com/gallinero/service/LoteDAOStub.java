@@ -5,7 +5,9 @@ import com.gallinero.repository.LoteDAO;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -13,15 +15,16 @@ import java.util.Optional;
  */
 public class LoteDAOStub implements LoteDAO {
 
-    private final List<Lote> lotes = new ArrayList<Lote>();
+    private final Map<Integer, List<Lote>> lotesPorUsuario = new HashMap<Integer, List<Lote>>();
 
     @Override
-    public void insertarLote(Lote lote) throws SQLException {
-        lotes.add(copiarLote(lote));
+    public void insertarLote(int idUsuario, Lote lote) throws SQLException {
+        obtenerLotes(idUsuario).add(copiarLote(lote));
     }
 
     @Override
-    public Optional<Lote> buscarPorNumero(int nroLote) throws SQLException {
+    public Optional<Lote> buscarPorNumero(int idUsuario, int nroLote) throws SQLException {
+        List<Lote> lotes = obtenerLotes(idUsuario);
         for (int i = 0; i < lotes.size(); i++) {
             Lote lote = lotes.get(i);
             if (lote.getNroLote() == nroLote) {
@@ -32,7 +35,8 @@ public class LoteDAOStub implements LoteDAO {
     }
 
     @Override
-    public List<Lote> listarLotes() throws SQLException {
+    public List<Lote> listarLotes(int idUsuario) throws SQLException {
+        List<Lote> lotes = obtenerLotes(idUsuario);
         List<Lote> copia = new ArrayList<Lote>();
         for (int i = 0; i < lotes.size(); i++) {
             copia.add(copiarLote(lotes.get(i)));
@@ -41,7 +45,8 @@ public class LoteDAOStub implements LoteDAO {
     }
 
     @Override
-    public void actualizarCantidades(int nroLote, int nuevaCantidad) throws SQLException {
+    public void actualizarCantidades(int idUsuario, int nroLote, int nuevaCantidad) throws SQLException {
+        List<Lote> lotes = obtenerLotes(idUsuario);
         for (int i = 0; i < lotes.size(); i++) {
             Lote lote = lotes.get(i);
             if (lote.getNroLote() == nroLote) {
@@ -52,7 +57,8 @@ public class LoteDAOStub implements LoteDAO {
     }
 
     @Override
-    public void actualizarLote(Lote lote) throws SQLException {
+    public void actualizarLote(int idUsuario, Lote lote) throws SQLException {
+        List<Lote> lotes = obtenerLotes(idUsuario);
         for (int i = 0; i < lotes.size(); i++) {
             Lote loteGuardado = lotes.get(i);
             if (loteGuardado.getNroLote() == lote.getNroLote()) {
@@ -67,12 +73,21 @@ public class LoteDAOStub implements LoteDAO {
     }
 
     @Override
-    public void actualizar(Lote lote) throws SQLException {
-        actualizarLote(lote);
+    public void actualizar(int idUsuario, Lote lote) throws SQLException {
+        actualizarLote(idUsuario, lote);
     }
 
-    public void agregarLote(Lote lote) {
-        lotes.add(copiarLote(lote));
+    public void agregarLote(int idUsuario, Lote lote) {
+        obtenerLotes(idUsuario).add(copiarLote(lote));
+    }
+
+    private List<Lote> obtenerLotes(int idUsuario) {
+        List<Lote> lotes = lotesPorUsuario.get(idUsuario);
+        if (lotes == null) {
+            lotes = new ArrayList<Lote>();
+            lotesPorUsuario.put(idUsuario, lotes);
+        }
+        return lotes;
     }
 
     private Lote copiarLote(Lote lote) {
