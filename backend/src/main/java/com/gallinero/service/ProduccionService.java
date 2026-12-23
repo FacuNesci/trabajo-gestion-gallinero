@@ -13,6 +13,7 @@ import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.ProduccionDAO;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -116,16 +117,14 @@ public class ProduccionService {
                 .add(produccion.getMaplesMedianito())
                 .add(produccion.getMaplesPrepostura());
 
-        if (produccion.getCantidadMaples() == null) {
-            produccion.setCantidadMaples(BigDecimal.ZERO);
-        }
-
-        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
+        if (produccion.getCantidadMaples() != null
+                && produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
         }
 
-        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) > 0
-                && sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
+        validarYCalcularMaples(produccion);
+
+        if (sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
             throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
         }
 
@@ -531,12 +530,12 @@ public class ProduccionService {
             throw new IllegalArgumentException("Las cantidades de maples por tamaño no pueden ser nulas ni negativas");
         }
 
-        if (produccion.getCantidadMaples() == null) {
-            produccion.setCantidadMaples(BigDecimal.ZERO);
-        }
-        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
+        if (produccion.getCantidadMaples() != null
+                && produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
         }
+
+        validarYCalcularMaples(produccion);
 
         BigDecimal sumaMaples = produccion.getMaplesJumbo()
                 .add(produccion.getMaplesExtra())
@@ -544,9 +543,22 @@ public class ProduccionService {
                 .add(produccion.getMaplesMediano())
                 .add(produccion.getMaplesMedianito())
                 .add(produccion.getMaplesPrepostura());
-        if (produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) > 0
-                && sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
+        if (sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
             throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
+        }
+    }
+
+    private void validarYCalcularMaples(Produccion produccion) {
+        BigDecimal maplesEsperados = new BigDecimal(produccion.getCantidadHuevos())
+                .divide(new BigDecimal("30"), 2, RoundingMode.HALF_UP);
+
+        if (produccion.getCantidadMaples() == null
+                || produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) == 0) {
+            produccion.setCantidadMaples(maplesEsperados);
+        } else if (produccion.getCantidadMaples().compareTo(maplesEsperados) != 0) {
+            throw new IllegalArgumentException("La cantidad de maples (" + produccion.getCantidadMaples()
+                    + ") no coincide con los huevos recolectados (" + produccion.getCantidadHuevos()
+                    + " / 30 = " + maplesEsperados + ")");
         }
     }
 

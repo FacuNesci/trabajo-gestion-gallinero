@@ -12,7 +12,7 @@ BEGIN
         SELECT fecha_nacimiento, cant_gallinas_actual
           INTO v_fecha_nacimiento, v_cant_actual
           FROM gallinero.lote
-         WHERE nro_lote = NEW.nro_lote;
+         WHERE id_usuario = NEW.id_usuario AND nro_lote = NEW.nro_lote;
 
         IF NEW.fecha_baja < v_fecha_nacimiento THEN
             RAISE EXCEPTION 'La fecha de baja (%) no puede ser anterior al nacimiento del lote (%)',
@@ -26,26 +26,26 @@ BEGIN
 
         UPDATE gallinero.lote
            SET cant_gallinas_actual = cant_gallinas_actual - NEW.cantidad_bajas
-         WHERE nro_lote = NEW.nro_lote;
+         WHERE id_usuario = NEW.id_usuario AND nro_lote = NEW.nro_lote;
 
         RETURN NEW;
 
     ELSIF TG_OP = 'DELETE' THEN
         UPDATE gallinero.lote
            SET cant_gallinas_actual = cant_gallinas_actual + OLD.cantidad_bajas
-         WHERE nro_lote = OLD.nro_lote;
+         WHERE id_usuario = OLD.id_usuario AND nro_lote = OLD.nro_lote;
 
         RETURN OLD;
 
     ELSIF TG_OP = 'UPDATE' THEN
         UPDATE gallinero.lote
            SET cant_gallinas_actual = cant_gallinas_actual + OLD.cantidad_bajas
-         WHERE nro_lote = OLD.nro_lote;
+         WHERE id_usuario = OLD.id_usuario AND nro_lote = OLD.nro_lote;
 
         SELECT fecha_nacimiento, cant_gallinas_actual
           INTO v_fecha_nacimiento, v_cant_actual
           FROM gallinero.lote
-         WHERE nro_lote = NEW.nro_lote;
+         WHERE id_usuario = NEW.id_usuario AND nro_lote = NEW.nro_lote;
 
         IF NEW.fecha_baja < v_fecha_nacimiento THEN
             RAISE EXCEPTION 'La fecha de baja (%) no puede ser anterior al nacimiento del lote (%)',
@@ -59,7 +59,7 @@ BEGIN
 
         UPDATE gallinero.lote
            SET cant_gallinas_actual = cant_gallinas_actual - NEW.cantidad_bajas
-         WHERE nro_lote = NEW.nro_lote;
+         WHERE id_usuario = NEW.id_usuario AND nro_lote = NEW.nro_lote;
 
         RETURN NEW;
     END IF;
@@ -88,7 +88,7 @@ BEGIN
     SELECT fecha_nacimiento
       INTO v_fecha_nacimiento
       FROM gallinero.lote
-     WHERE nro_lote = NEW.nro_lote;
+     WHERE id_usuario = NEW.id_usuario AND nro_lote = NEW.nro_lote;
 
     IF NEW.fecha_produccion < v_fecha_nacimiento THEN
         RAISE EXCEPTION 'La fecha de producción (%) no puede ser anterior al nacimiento del lote (%)',
@@ -104,12 +104,12 @@ BEGIN
             NEW.cantidad_maples, NEW.cantidad_huevos, v_maples_esperados;
     END IF;
 
-    v_suma_maples := NEW.maples_jumbo
-                   + NEW.maples_extra
-                   + NEW.maples_grande
-                   + NEW.maples_mediano
-                   + NEW.maples_medianito
-                   + NEW.maples_prepostura;
+    v_suma_maples := NEW.cantidad_jumbo
+                   + NEW.cantidad_extra
+                   + NEW.cantidad_grande
+                   + NEW.cantidad_mediano
+                   + NEW.cantidad_medianito
+                   + NEW.cantidad_prepostura;
 
     IF v_suma_maples > NEW.cantidad_maples THEN
         RAISE EXCEPTION 'La suma de maples clasificados por tamaño (%) supera el total de maples (%)',

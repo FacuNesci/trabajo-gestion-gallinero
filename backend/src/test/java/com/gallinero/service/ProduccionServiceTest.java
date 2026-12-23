@@ -1,5 +1,6 @@
 package com.gallinero.service;
 
+import com.gallinero.dto.ProduccionUpdateDTO;
 import com.gallinero.model.EvaluacionPostura;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
@@ -206,11 +207,63 @@ public class ProduccionServiceTest {
     }
 
     @Test
+    public void registrarProduccionConMaplesInconsistentesConHuevosLanzaExcepcion() {
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "4.00");
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(1, produccion);
+            }
+        });
+        assertEquals("La cantidad de maples (4.00) no coincide con los huevos recolectados (90 / 30 = 3.00)", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConMaplesCeroCalculaTotalSegunHuevos() throws SQLException {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                BigDecimal.ZERO,
+                90,
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                new BigDecimal("1.00"),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO
+        );
+
+        produccionService.registrarProduccion(1, produccion);
+
+        Optional<Produccion> guardada = produccionDAOStub.buscarPorFechaYLote(1, LocalDate.of(2026, 1, 10), 1);
+        assertTrue(guardada.isPresent());
+        assertEquals(0, new BigDecimal("3.00").compareTo(guardada.get().getCantidadMaples()));
+    }
+
+    @Test
+    public void actualizarProduccionConMaplesInconsistentesConHuevosLanzaExcepcion() throws SQLException {
+        LocalDate fecha = LocalDate.of(2026, 1, 10);
+        produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 1, 90, "3.00"));
+        ProduccionUpdateDTO dto = new ProduccionUpdateDTO();
+        dto.setCantidadHuevos(90);
+        dto.setCantidadMaples(new BigDecimal("4.00"));
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.actualizarProduccion(1, fecha, 1, dto);
+            }
+        });
+        assertEquals("La cantidad de maples (4.00) no coincide con los huevos recolectados (90 / 30 = 3.00)", excepcion.getMessage());
+    }
+
+    @Test
     public void registrarProduccionDuplicadaParaMismaFechaYLoteLanzaExcepcion() throws SQLException {
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "3.00");
         produccionService.registrarProduccion(1, produccion);
 
-        Produccion duplicada = crearProduccion(LocalDate.of(2026, 1, 10), 1, 80, "3.00");
+        Produccion duplicada = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "3.00");
 
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override

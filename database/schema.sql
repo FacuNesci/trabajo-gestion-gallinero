@@ -30,11 +30,10 @@ CREATE TABLE IF NOT EXISTS gallinero.lote (
     fecha_nacimiento DATE NOT NULL,
     cantidad_gallinas_inicial INT NOT NULL CHECK (cantidad_gallinas_inicial > 0),
     cant_gallinas_actual INT NOT NULL CHECK (cant_gallinas_actual >= 0),
-    raza VARCHAR(50) NOT NULL,
+    raza VARCHAR(50),
     PRIMARY KEY (id_usuario, nro_lote),
-    CONSTRAINT chk_lote_raza CHECK (raza IN ('RHODE_ISLAND_RED', 'LOHMANN_BROWN')),
     CONSTRAINT fk_lote_usuario FOREIGN KEY (id_usuario)
-        REFERENCES gallinero.usuario(id_usuario) ON DELETE CASCADE
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.produccion (
@@ -43,15 +42,18 @@ CREATE TABLE IF NOT EXISTS gallinero.produccion (
     id_usuario INT NOT NULL,
     cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples >= 0),
     cantidad_huevos INT NOT NULL CHECK (cantidad_huevos >= 0),
-    maples_jumbo NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_jumbo >= 0),
-    maples_extra NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_extra >= 0),
-    maples_grande NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_grande >= 0),
-    maples_mediano NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_mediano >= 0),
-    maples_medianito NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_medianito >= 0),
-    maples_prepostura NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (maples_prepostura >= 0),
+    huevos_rotos INT NOT NULL DEFAULT 0 CHECK (huevos_rotos >= 0),
+    cantidad_jumbo INT NOT NULL DEFAULT 0 CHECK (cantidad_jumbo >= 0),
+    cantidad_extra INT NOT NULL DEFAULT 0 CHECK (cantidad_extra >= 0),
+    cantidad_grande INT NOT NULL DEFAULT 0 CHECK (cantidad_grande >= 0),
+    cantidad_mediano INT NOT NULL DEFAULT 0 CHECK (cantidad_mediano >= 0),
+    cantidad_medianito INT NOT NULL DEFAULT 0 CHECK (cantidad_medianito >= 0),
+    cantidad_prepostura INT NOT NULL DEFAULT 0 CHECK (cantidad_prepostura >= 0),
     PRIMARY KEY (id_usuario, fecha_produccion, nro_lote),
     CONSTRAINT fk_produccion_lote FOREIGN KEY (id_usuario, nro_lote)
-        REFERENCES gallinero.lote(id_usuario, nro_lote) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES gallinero.lote(id_usuario, nro_lote) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_produccion_usuario FOREIGN KEY (id_usuario)
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.baja_gallina (
@@ -62,7 +64,9 @@ CREATE TABLE IF NOT EXISTS gallinero.baja_gallina (
     cantidad_bajas INT NOT NULL CHECK (cantidad_bajas > 0),
     motivo VARCHAR(100),
     CONSTRAINT fk_baja_lote FOREIGN KEY (id_usuario, nro_lote)
-        REFERENCES gallinero.lote(id_usuario, nro_lote) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES gallinero.lote(id_usuario, nro_lote) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_baja_usuario FOREIGN KEY (id_usuario)
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.vacunacion (
@@ -75,7 +79,9 @@ CREATE TABLE IF NOT EXISTS gallinero.vacunacion (
     proxima_fecha DATE,
     observaciones TEXT,
     CONSTRAINT fk_vacunacion_lote FOREIGN KEY (id_usuario, nro_lote)
-        REFERENCES gallinero.lote(id_usuario, nro_lote) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES gallinero.lote(id_usuario, nro_lote) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_vacunacion_usuario FOREIGN KEY (id_usuario)
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.compra_alimento (
@@ -87,7 +93,7 @@ CREATE TABLE IF NOT EXISTS gallinero.compra_alimento (
     precio_por_bolsa NUMERIC(10, 2) NOT NULL CHECK (precio_por_bolsa >= 0),
     proveedor VARCHAR(50),
     CONSTRAINT fk_compra_usuario FOREIGN KEY (id_usuario)
-        REFERENCES gallinero.usuario(id_usuario) ON DELETE CASCADE
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.gasto_general (
@@ -97,43 +103,65 @@ CREATE TABLE IF NOT EXISTS gallinero.gasto_general (
     descripcion_gasto VARCHAR(100) NOT NULL,
     monto NUMERIC(10, 2) NOT NULL CHECK (monto > 0),
     CONSTRAINT fk_gasto_usuario FOREIGN KEY (id_usuario)
-        REFERENCES gallinero.usuario(id_usuario) ON DELETE CASCADE
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS gallinero.pedido (
     id_pedido INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_usuario INT NOT NULL,
     fecha_pedido DATE NOT NULL,
+    fecha_entrega DATE,
     cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples > 0),
     tipo_maple_pedido gallinero.tipo_maple NOT NULL,
     precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
     cliente VARCHAR(50),
     vendido BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_pedido_usuario FOREIGN KEY (id_usuario)
-        REFERENCES gallinero.usuario(id_usuario) ON DELETE CASCADE
+        REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS gallinero.venta (
+    id_venta INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fecha_venta DATE NOT NULL,
+    cantidad_maples NUMERIC(10, 2) NOT NULL CHECK (cantidad_maples > 0),
+    tipo_maple_venta gallinero.tipo_maple NOT NULL,
+    precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
+    cliente VARCHAR(50)
 );
 
 -- Índices
 CREATE INDEX IF NOT EXISTS idx_pedido_usuario_fecha
     ON gallinero.pedido (id_usuario, fecha_pedido);
+CREATE INDEX IF NOT EXISTS idx_pedido_fecha
+    ON gallinero.pedido (fecha_pedido);
 CREATE INDEX IF NOT EXISTS idx_pedido_vendido
     ON gallinero.pedido (vendido);
 
 CREATE INDEX IF NOT EXISTS idx_produccion_usuario_lote
     ON gallinero.produccion (id_usuario, nro_lote);
+CREATE INDEX IF NOT EXISTS idx_produccion_lote
+    ON gallinero.produccion (nro_lote);
 
 CREATE INDEX IF NOT EXISTS idx_baja_gallina_usuario_lote
     ON gallinero.baja_gallina (id_usuario, nro_lote);
+CREATE INDEX IF NOT EXISTS idx_baja_gallina_lote
+    ON gallinero.baja_gallina (nro_lote);
 CREATE INDEX IF NOT EXISTS idx_baja_gallina_fecha
     ON gallinero.baja_gallina (fecha_baja);
 
 CREATE INDEX IF NOT EXISTS idx_vacunacion_usuario_lote
     ON gallinero.vacunacion (id_usuario, nro_lote);
+CREATE INDEX IF NOT EXISTS idx_vacunacion_lote
+    ON gallinero.vacunacion (nro_lote);
 CREATE INDEX IF NOT EXISTS idx_vacunacion_fecha
     ON gallinero.vacunacion (fecha_vacunacion);
 
 CREATE INDEX IF NOT EXISTS idx_compra_alimento_usuario_fecha
     ON gallinero.compra_alimento (id_usuario, fecha_compra);
+CREATE INDEX IF NOT EXISTS idx_compra_alimento_fecha
+    ON gallinero.compra_alimento (fecha_compra);
 
 CREATE INDEX IF NOT EXISTS idx_gasto_general_usuario_fecha
     ON gallinero.gasto_general (id_usuario, fecha_gasto);
+CREATE INDEX IF NOT EXISTS idx_gasto_general_fecha
+    ON gallinero.gasto_general (fecha_gasto);
