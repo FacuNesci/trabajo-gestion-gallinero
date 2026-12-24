@@ -24,6 +24,9 @@
         return { valor: tipo, etiqueta: tipo.charAt(0).toUpperCase() + tipo.slice(1) };
     });
 
+    let mensajeSesionPendiente = "";
+    let graficoPosturaActivo = null;
+
     function fechaHoy() {
         const ahora = new Date();
         const anio = ahora.getFullYear();
@@ -429,6 +432,7 @@
     }
 
     function limpiarContenido() {
+        destruirGraficoPostura();
         const contenido = document.getElementById("contenido");
         while (contenido.firstChild) {
             contenido.removeChild(contenido.firstChild);
@@ -457,14 +461,19 @@
     }
 
     function mostrarLogin(mensaje) {
-        document.getElementById("vistaApp").hidden = true;
-        document.getElementById("vistaLogin").hidden = false;
-        global.Auth.prepararLogin();
         if (mensaje) {
-            global.Auth.mostrarMensaje(mensaje, "error");
+            mensajeSesionPendiente = mensaje;
         }
         if (global.location.hash !== "#login") {
             global.location.hash = "#login";
+            return;
+        }
+        document.getElementById("vistaApp").hidden = true;
+        document.getElementById("vistaLogin").hidden = false;
+        global.Auth.prepararLogin();
+        if (mensajeSesionPendiente) {
+            global.Auth.mostrarMensaje(mensajeSesionPendiente, "error");
+            mensajeSesionPendiente = "";
         }
     }
 
@@ -798,6 +807,9 @@
         if (estado === "SIN_POSTURA_ESPERADA") {
             return "Sin postura esperada";
         }
+        if (estado === "SIN_GALLINAS_ACTIVAS") {
+            return "Sin gallinas activas";
+        }
         return "Sin datos reales";
     }
 
@@ -823,10 +835,10 @@
         return "Semana " + punto.semanaVida;
     }
 
-    function destruirGraficoPostura(estado) {
-        if (estado.grafico) {
-            estado.grafico.destroy();
-            estado.grafico = null;
+    function destruirGraficoPostura() {
+        if (graficoPosturaActivo) {
+            graficoPosturaActivo.destroy();
+            graficoPosturaActivo = null;
         }
     }
 
@@ -842,14 +854,18 @@
     }
 
     function renderizarGraficoPostura(estado, puntos) {
-        destruirGraficoPostura(estado);
+        destruirGraficoPostura();
         const etiquetas = [];
         const datosReales = [];
         const datosIdeales = [];
+        let tieneRegistros = false;
         let tieneReales = false;
 
         puntos.forEach(function (punto) {
             etiquetas.push(etiquetaPuntoPostura(punto));
+            if (punto.fechaProduccion) {
+                tieneRegistros = true;
+            }
             if (punto.posturaReal === null || punto.posturaReal === undefined) {
                 datosReales.push(null);
             } else {
@@ -862,8 +878,10 @@
         estado.puntos = puntos;
         estado.tieneReales = tieneReales;
 
-        if (!tieneReales) {
+        if (!tieneRegistros) {
             actualizarMensajeCurva(estado, "Todavía no hay registros de producción para este lote. Se muestra la curva ideal de referencia.", "aviso");
+        } else if (!tieneReales) {
+            actualizarMensajeCurva(estado, "El lote no tiene gallinas activas (cantidad actual = 0), por lo que no se puede calcular el porcentaje de postura real. Se muestra la curva ideal de referencia.", "aviso");
         } else {
             ocultarMensajeCurva(estado);
         }
@@ -873,7 +891,7 @@
             return;
         }
 
-        estado.grafico = new global.Chart(estado.canvas.getContext("2d"), {
+        graficoPosturaActivo = new global.Chart(estado.canvas.getContext("2d"), {
             type: "line",
             data: {
                 labels: etiquetas,
@@ -951,6 +969,9 @@
                                     return [];
                                 }
                                 if (punto.posturaReal === null || punto.posturaReal === undefined) {
+                                    if (punto.fechaProduccion) {
+                                        return ["Sin gallinas activas: no se puede calcular la postura real"];
+                                    }
                                     return ["Sin registros reales para este punto"];
                                 }
                                 return [
@@ -965,7 +986,7 @@
                     x: {
                         title: {
                             display: true,
-                            text: tieneReales ? "Fecha de producción" : "Semanas de vida"
+                            text: tieneRegistros ? "Fecha de producción" : "Semanas de vida"
                         }
                     },
                     y: {
@@ -999,7 +1020,7 @@
                 return;
             }
             estado.contenedorGrafico.classList.remove("cargando");
-            destruirGraficoPostura(estado);
+            destruirGraficoPostura();
             actualizarMensajeCurva(estado, error.message, "error");
         });
     }
@@ -1037,7 +1058,6 @@
             mensaje: mensaje,
             contenedorGrafico: contenedorGrafico,
             canvas: canvas,
-            grafico: null,
             puntos: [],
             tieneReales: false
         };

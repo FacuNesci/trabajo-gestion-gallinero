@@ -523,12 +523,13 @@ public class ProduccionService {
             BigDecimal ideal = contexto.obtenerPorcentajeEsperado(semanaVida);
             Double posturaReal = null;
             Double diferencia = null;
-            String estado = "SIN_DATOS_REALES";
+            String estado = "SIN_GALLINAS_ACTIVAS";
             if (lote.getCantGallinasActual() > 0) {
                 double real = (produccion.getCantidadHuevos() * 100.0) / lote.getCantGallinasActual();
-                posturaReal = Double.valueOf(real);
-                diferencia = Double.valueOf(real - ideal.doubleValue());
-                estado = clasificarEstado(ideal, real);
+                EvaluacionPostura evaluacion = contexto.evaluarPorcentaje(nroLote, semanaVida, real);
+                posturaReal = Double.valueOf(evaluacion.getPosturaReal());
+                diferencia = Double.valueOf(evaluacion.getDiferencia());
+                estado = evaluacion.getEstado().name();
             }
             puntos.add(new com.gallinero.dto.PuntoCurvaPosturaDTO(
                     produccion.getFechaProduccion(),
@@ -559,20 +560,6 @@ public class ProduccionService {
             }
             i++;
         }
-    }
-
-    private String clasificarEstado(BigDecimal posturaIdeal, double posturaReal) {
-        if (posturaIdeal.compareTo(BigDecimal.ZERO) <= 0) {
-            return "SIN_POSTURA_ESPERADA";
-        }
-        BigDecimal diferencia = BigDecimal.valueOf(posturaReal).subtract(posturaIdeal);
-        if (diferencia.compareTo(new BigDecimal("-5.00")) >= 0) {
-            return "OPTIMO";
-        }
-        if (diferencia.compareTo(new BigDecimal("-12.00")) >= 0) {
-            return "ALERTA";
-        }
-        return "CRITICO";
     }
 
     private double calcularPosturaDiariaConLote(int idUsuario, Lote lote, LocalDate fecha) throws SQLException {

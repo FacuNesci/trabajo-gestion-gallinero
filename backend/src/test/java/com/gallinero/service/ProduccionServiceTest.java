@@ -1,6 +1,7 @@
 package com.gallinero.service;
 
 import com.gallinero.dto.ProduccionUpdateDTO;
+import com.gallinero.dto.PuntoCurvaPosturaDTO;
 import com.gallinero.model.EvaluacionPostura;
 import com.gallinero.model.Lote;
 import com.gallinero.model.Produccion;
@@ -10,10 +11,12 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -589,6 +592,101 @@ public class ProduccionServiceTest {
         assertEquals(19, evaluacion19.getSemanasDeVida());
         assertEquals(0.0, evaluacion19.getPosturaIdeal(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion19.getEstado());
+    }
+
+    @Test
+    public void obtenerCurvaPosturaSinRegistrosDevuelveSoloCurvaIdeal() throws SQLException {
+        List<PuntoCurvaPosturaDTO> curva = produccionService.obtenerCurvaPostura(1, 1);
+
+        assertTrue(curva.size() > 1);
+        PuntoCurvaPosturaDTO primero = curva.get(0);
+        assertEquals(0, primero.getSemanaVida().intValue());
+        assertNull(primero.getFechaProduccion());
+        assertNull(primero.getPosturaReal());
+        assertNull(primero.getDiferencia());
+        assertEquals(0.0, primero.getPosturaIdeal(), 0.0001);
+        assertEquals("SIN_DATOS_REALES", primero.getEstado());
+        assertTrue(curva.get(curva.size() - 1).getSemanaVida() <= 100);
+
+        boolean encontroSemana27 = false;
+        for (int i = 0; i < curva.size(); i++) {
+            PuntoCurvaPosturaDTO punto = curva.get(i);
+            assertNull(punto.getPosturaReal());
+            assertEquals("SIN_DATOS_REALES", punto.getEstado());
+            if (punto.getSemanaVida() == 27) {
+                assertEquals(95.0, punto.getPosturaIdeal(), 0.0001);
+                encontroSemana27 = true;
+            }
+        }
+        assertTrue(encontroSemana27);
+    }
+
+    @Test
+    public void obtenerCurvaPosturaConRegistrosCalculaRealIdealYDiferenciaOrdenadosPorFecha() throws SQLException {
+        Lote lote = new Lote(2, LocalDate.of(2026, 1, 1), 100, 100, "RHODE_ISLAND_RED");
+        loteDAOStub.agregarLote(1, lote);
+        produccionDAOStub.agregarProduccion(1, crearProduccion(LocalDate.of(2026, 8, 15), 2, 60, "2.00"));
+        produccionDAOStub.agregarProduccion(1, crearProduccion(LocalDate.of(2026, 8, 1), 2, 80, "2.67"));
+
+        List<PuntoCurvaPosturaDTO> curva = produccionService.obtenerCurvaPostura(1, 2);
+
+        assertEquals(2, curva.size());
+        PuntoCurvaPosturaDTO primero = curva.get(0);
+        assertEquals(LocalDate.of(2026, 8, 1), primero.getFechaProduccion());
+        assertEquals(30, primero.getSemanaVida().intValue());
+        assertEquals(80.0, primero.getPosturaReal(), 0.0001);
+        assertEquals(80.0, primero.getPosturaIdeal(), 0.0001);
+        assertEquals(0.0, primero.getDiferencia(), 0.0001);
+        assertEquals("OPTIMO", primero.getEstado());
+
+        PuntoCurvaPosturaDTO segundo = curva.get(1);
+        assertEquals(LocalDate.of(2026, 8, 15), segundo.getFechaProduccion());
+        assertEquals(32, segundo.getSemanaVida().intValue());
+        assertEquals(60.0, segundo.getPosturaReal(), 0.0001);
+        assertEquals(80.0, segundo.getPosturaIdeal(), 0.0001);
+        assertEquals(-20.0, segundo.getDiferencia(), 0.0001);
+        assertEquals("CRITICO", segundo.getEstado());
+    }
+
+    @Test
+    public void obtenerCurvaPosturaConCantGallinasCeroMarcaSinGallinasActivas() throws SQLException {
+        Lote lote = new Lote(3, LocalDate.of(2026, 1, 1), 100, 0, "RHODE_ISLAND_RED");
+        loteDAOStub.agregarLote(1, lote);
+        LocalDate fecha = LocalDate.of(2026, 8, 1);
+        produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 3, 0, "0.00"));
+
+        List<PuntoCurvaPosturaDTO> curva = produccionService.obtenerCurvaPostura(1, 3);
+
+        assertEquals(1, curva.size());
+        PuntoCurvaPosturaDTO punto = curva.get(0);
+        assertEquals(fecha, punto.getFechaProduccion());
+        assertEquals(30, punto.getSemanaVida().intValue());
+        assertNull(punto.getPosturaReal());
+        assertNull(punto.getDiferencia());
+        assertEquals(80.0, punto.getPosturaIdeal(), 0.0001);
+        assertEquals("SIN_GALLINAS_ACTIVAS", punto.getEstado());
+    }
+
+    @Test
+    public void obtenerCurvaPosturaConLoteInexistenteLanzaExcepcion() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.obtenerCurvaPostura(1, 99);
+            }
+        });
+        assertEquals("El número de lote debe existir.", excepcion.getMessage());
+    }
+
+    @Test
+    public void obtenerCurvaPosturaAisladaPorUsuario() {
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.obtenerCurvaPostura(2, 1);
+            }
+        });
+        assertEquals("El número de lote debe existir.", excepcion.getMessage());
     }
 
     private Produccion crearProduccion(LocalDate fecha, int nroLote, int cantidadHuevos, String cantidadMaples) {

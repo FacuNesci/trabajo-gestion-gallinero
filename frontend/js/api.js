@@ -20,6 +20,10 @@
         }
     }
 
+    function esSolicitudLogin(ruta) {
+        return ruta === "/api/auth/login" || ruta.startsWith("/api/auth/login?");
+    }
+
     async function solicitar(metodo, ruta, cuerpo) {
         const opciones = {
             method: metodo,
@@ -43,11 +47,6 @@
             throw new Error("No se pudo conectar con el servidor. Verificá que el backend esté en ejecución.");
         }
 
-        if (respuesta.status === 401) {
-            manejarNoAutorizado();
-            throw new Error("Tu sesión no es válida o expiró. Iniciá sesión nuevamente.");
-        }
-
         let datos = null;
         const texto = await respuesta.text();
         if (texto) {
@@ -56,6 +55,16 @@
             } catch (error) {
                 datos = null;
             }
+        }
+
+        if (respuesta.status === 401) {
+            if (!esSolicitudLogin(ruta)) {
+                manejarNoAutorizado();
+            }
+            const mensaje401 = datos && datos.error
+                ? datos.error
+                : "Tu sesión no es válida o expiró. Iniciá sesión nuevamente.";
+            throw new Error(mensaje401);
         }
 
         if (!respuesta.ok) {

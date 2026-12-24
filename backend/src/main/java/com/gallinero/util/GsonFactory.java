@@ -9,10 +9,12 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
+import com.google.gson.JsonSyntaxException;
 
 import java.lang.reflect.Type;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 /**
  * Fábrica centralizada para obtener una instancia de {@link Gson} configurada
@@ -32,6 +34,8 @@ public final class GsonFactory {
      */
     public static Gson crearGson(){
         GsonBuilder builder = new GsonBuilder();
+
+        builder.serializeNulls();
 
         builder.registerTypeAdapter(LocalDate.class, new JsonSerializer<LocalDate>(){
             @Override
@@ -54,7 +58,11 @@ public final class GsonFactory {
                 if (texto == null || texto.isBlank()){
                     return null;
                 }
-                return LocalDate.parse(texto.trim(), FORMATTER);
+                try {
+                    return LocalDate.parse(texto.trim(), FORMATTER);
+                } catch (DateTimeParseException e) {
+                    throw new JsonSyntaxException("El formato de la fecha debe ser yyyy-MM-dd", e);
+                }
             }
         });
 
