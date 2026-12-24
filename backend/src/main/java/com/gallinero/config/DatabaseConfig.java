@@ -36,7 +36,7 @@ public final class DatabaseConfig {
                 throw new SQLException("Nombre de esquema inválido: " + schema);
             }
             try (Statement statement = connection.createStatement()) {
-                statement.execute("SET search_path TO " + schema);
+                statement.execute("SET search_path TO " + schema + ", public");
             } catch (SQLException e) {
                 connection.close();
                 throw e;
@@ -100,9 +100,17 @@ public final class DatabaseConfig {
         config.nombre = ruta.substring(1);
         config.usuario = URLDecoder.decode(userInfo.substring(0, separador), StandardCharsets.UTF_8);
         config.password = URLDecoder.decode(userInfo.substring(separador + 1), StandardCharsets.UTF_8);
-        config.schema = getProperty("db.schema");
+        config.schema = resolverSchema(uri.getQuery());
         config.sslmode = resolverSslMode(host, uri.getQuery());
         return config;
+    }
+
+    private static String resolverSchema(String query) {
+        String schema = extraerParametroQuery(query, "currentSchema");
+        if (schema != null && !schema.isBlank()) {
+            return schema.trim();
+        }
+        return getProperty("db.schema");
     }
 
     private static String resolverSslMode(String host, String query) {
