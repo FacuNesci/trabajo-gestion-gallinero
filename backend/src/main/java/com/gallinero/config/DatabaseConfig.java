@@ -23,6 +23,9 @@ public final class DatabaseConfig {
     public static Connection getConnection() throws SQLException {
         ConfiguracionBD config = resolverConfiguracion();
         String url = "jdbc:postgresql://" + config.host + ":" + config.puerto + "/" + config.nombre;
+        if (config.sslmode != null && !config.sslmode.isBlank()) {
+            url = url + "?sslmode=" + config.sslmode;
+        }
 
         Connection connection = DriverManager.getConnection(url, config.usuario, config.password);
         String schema = config.schema;
@@ -64,6 +67,7 @@ public final class DatabaseConfig {
         config.usuario = required("db.user");
         config.password = required("db.password");
         config.schema = getProperty("db.schema");
+        config.sslmode = resolverSslMode(config.host, null);
         return config;
     }
 
@@ -97,7 +101,48 @@ public final class DatabaseConfig {
         config.usuario = URLDecoder.decode(userInfo.substring(0, separador), StandardCharsets.UTF_8);
         config.password = URLDecoder.decode(userInfo.substring(separador + 1), StandardCharsets.UTF_8);
         config.schema = getProperty("db.schema");
+        config.sslmode = resolverSslMode(host, uri.getQuery());
         return config;
+    }
+
+    private static String resolverSslMode(String host, String query) {
+        String modo = extraerParametroQuery(query, "sslmode");
+        if (modo != null && !modo.isBlank()) {
+            return modo.trim();
+        }
+        modo = System.getenv("DB_SSLMODE");
+        if (modo != null && !modo.isBlank()) {
+            return modo.trim();
+        }
+        modo = System.getenv("PGSSLMODE");
+        if (modo != null && !modo.isBlank()) {
+            return modo.trim();
+        }
+        modo = getProperty("db.sslmode");
+        if (modo != null && !modo.isBlank()) {
+            return modo.trim();
+        }
+        if (host != null && host.toLowerCase().endsWith(".neon.tech")) {
+            return "require";
+        }
+        return null;
+    }
+
+    private static String extraerParametroQuery(String query, String nombre) {
+        if (query == null || query.trim().isEmpty()) {
+            return null;
+        }
+        String[] pares = query.split("&");
+        for (String par : pares) {
+            int idx = par.indexOf('=');
+            if (idx > 0) {
+                String clave = URLDecoder.decode(par.substring(0, idx), StandardCharsets.UTF_8);
+                if (nombre.equals(clave)) {
+                    return URLDecoder.decode(par.substring(idx + 1), StandardCharsets.UTF_8);
+                }
+            }
+        }
+        return null;
     }
 
     private static Properties loadProperties() {
@@ -136,5 +181,6 @@ public final class DatabaseConfig {
         private String usuario;
         private String password;
         private String schema;
+        private String sslmode;
     }
 }

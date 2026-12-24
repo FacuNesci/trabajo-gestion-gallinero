@@ -70,9 +70,10 @@ public class FinanzasController implements HttpHandler {
         } catch (IllegalArgumentException e) {
             HttpUtils.enviarError(exchange, 400, e.getMessage(), gson);
         } catch (SQLException e) {
-            e.printStackTrace();
+            e.printStackTrace(System.err);
             HttpUtils.enviarError(exchange, 500, "Error de base de datos al procesar la solicitud", gson);
         } catch (Exception e) {
+            e.printStackTrace(System.err);
             HttpUtils.enviarError(exchange, 500, "Error interno del servidor", gson);
         }
     }
