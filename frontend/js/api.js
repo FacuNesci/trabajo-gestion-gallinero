@@ -2,9 +2,6 @@
     "use strict";
 
     function obtenerBaseUrl() {
-        if (global.GALLINERO_API_URL) {
-            return String(global.GALLINERO_API_URL).replace(/\/+$/, "");
-        }
         return "https://trabajo-gestion-gallinero.onrender.com";
     }
 
