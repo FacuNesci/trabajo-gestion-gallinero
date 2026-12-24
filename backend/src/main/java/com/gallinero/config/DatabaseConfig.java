@@ -2,6 +2,10 @@ package com.gallinero.config;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -17,12 +21,11 @@ public final class DatabaseConfig {
     }
 
     public static Connection getConnection() throws SQLException {
-        String url = "jdbc:postgresql://" + required("db.host")
-                + ":" + required("db.port")
-                + "/" + required("db.name");
+        ConfiguracionBD config = resolverConfiguracion();
+        String url = "jdbc:postgresql://" + config.host + ":" + config.puerto + "/" + config.nombre;
 
-        Connection connection = DriverManager.getConnection(url, required("db.user"), required("db.password"));
-        String schema = PROPERTIES.getProperty("db.schema");
+        Connection connection = DriverManager.getConnection(url, config.usuario, config.password);
+        String schema = config.schema;
 
         if (schema != null && !schema.isBlank()) {
             if (!schema.matches("[A-Za-z_][A-Za-z0-9_]*")) {
@@ -41,14 +44,67 @@ public final class DatabaseConfig {
     }
 
     public static String getProperty(String key) {
+        String valor = System.getenv(nombreVariable(key));
+        if (valor != null && !valor.isBlank()) {
+            return valor.trim();
+        }
         return PROPERTIES.getProperty(key);
+    }
+
+    private static ConfiguracionBD resolverConfiguracion() {
+        String databaseUrl = System.getenv("DATABASE_URL");
+        if (databaseUrl != null && !databaseUrl.isBlank()) {
+            return desdeDatabaseUrl(databaseUrl.trim());
+        }
+
+        ConfiguracionBD config = new ConfiguracionBD();
+        config.host = required("db.host");
+        config.puerto = required("db.port");
+        config.nombre = required("db.name");
+        config.usuario = required("db.user");
+        config.password = required("db.password");
+        config.schema = getProperty("db.schema");
+        return config;
+    }
+
+    private static ConfiguracionBD desdeDatabaseUrl(String databaseUrl) {
+        URI uri;
+        try {
+            uri = new URI(databaseUrl);
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException("DATABASE_URL no es una URL válida", e);
+        }
+        String esquemaUrl = uri.getScheme();
+        if (!"postgresql".equalsIgnoreCase(esquemaUrl) && !"postgres".equalsIgnoreCase(esquemaUrl)) {
+            throw new IllegalStateException("DATABASE_URL debe usar el esquema postgresql");
+        }
+        String userInfo = uri.getUserInfo();
+        if (userInfo == null || !userInfo.contains(":")) {
+            throw new IllegalStateException("DATABASE_URL debe incluir usuario y contraseña");
+        }
+        int separador = userInfo.indexOf(':');
+        String host = uri.getHost();
+        int puerto = uri.getPort();
+        String ruta = uri.getPath();
+        if (host == null || host.isBlank() || puerto <= 0 || ruta == null || ruta.length() < 2) {
+            throw new IllegalStateException("DATABASE_URL debe incluir host, puerto y nombre de base de datos");
+        }
+
+        ConfiguracionBD config = new ConfiguracionBD();
+        config.host = host;
+        config.puerto = String.valueOf(puerto);
+        config.nombre = ruta.substring(1);
+        config.usuario = URLDecoder.decode(userInfo.substring(0, separador), StandardCharsets.UTF_8);
+        config.password = URLDecoder.decode(userInfo.substring(separador + 1), StandardCharsets.UTF_8);
+        config.schema = getProperty("db.schema");
+        return config;
     }
 
     private static Properties loadProperties() {
         Properties properties = new Properties();
         try (InputStream input = DatabaseConfig.class.getResourceAsStream(PROPERTIES_FILE)) {
             if (input == null) {
-                throw new IllegalStateException("No se encontró " + PROPERTIES_FILE + " en los recursos");
+                return properties;
             }
             properties.load(input);
         } catch (IOException e) {
@@ -58,10 +114,27 @@ public final class DatabaseConfig {
     }
 
     private static String required(String key) {
-        String value = PROPERTIES.getProperty(key);
+        String value = getProperty(key);
         if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Falta la propiedad " + key + " en " + PROPERTIES_FILE);
+            throw new IllegalStateException("Falta la propiedad " + key
+                    + " o la variable de entorno " + nombreVariable(key));
         }
         return value.trim();
+    }
+
+    private static String nombreVariable(String key) {
+        if (key.startsWith("db.")) {
+            return "DB_" + key.substring(3).toUpperCase();
+        }
+        return "DB_" + key.toUpperCase().replace(".", "_");
+    }
+
+    private static final class ConfiguracionBD {
+        private String host;
+        private String puerto;
+        private String nombre;
+        private String usuario;
+        private String password;
+        private String schema;
     }
 }

@@ -8,6 +8,6 @@ RUN mvn clean package -DskipTests
 # Etapa 2: ejecutar el .jar generado
 FROM eclipse-temurin:17-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/target/gallinero-backend-*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
