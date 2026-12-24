@@ -645,9 +645,82 @@ tbody tr:hover {
     border: 1px solid #fecdca;
 }
 
+.tarjeta-kpis {
+    margin-bottom: 20px;
+}
+
+.filtro-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.filtro-periodo .selector-lote {
+    min-width: 150px;
+}
+
+.filtro-periodo .selector-lote input {
+    padding: 8px 10px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+}
+
+.grilla-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.grilla-kpis.cargando {
+    opacity: 0.6;
+}
+
+.tarjeta-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: #f8faf8;
+}
+
+.tarjeta-kpi.destacada {
+    border-color: var(--acento);
+    background: var(--acento-suave);
+}
+
+.kpi-etiqueta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.kpi-valor {
+    font-size: 20px;
+    color: var(--texto);
+}
+
+.kpi-valor.valor-negativo {
+    color: var(--error);
+}
+
+.kpi-detalle {
+    font-size: 12px;
+    color: var(--texto-suave);
+}
+
 @media (max-width: 640px) {
     .selector-lote,
-    .selector-lote select {
+    .selector-lote select,
+    .filtro-periodo .selector-lote,
+    .filtro-periodo .selector-lote input {
         width: 100%;
         min-width: 0;
     }

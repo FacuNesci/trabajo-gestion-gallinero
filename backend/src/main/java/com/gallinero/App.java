@@ -6,6 +6,7 @@ import com.gallinero.repository.BajaGallinaDAO;
 import com.gallinero.repository.BajaGallinaDAOjdbc;
 import com.gallinero.service.BajaGallinaService;
 import com.gallinero.controller.CompraAlimentoController;
+import com.gallinero.controller.FinanzasController;
 import com.gallinero.controller.GastoGeneralController;
 import com.gallinero.controller.LoteController;
 import com.gallinero.controller.PedidoController;
@@ -81,6 +82,7 @@ public class App {
         CompraAlimentoController compraAlimentoController = new CompraAlimentoController(finanzasService, gson);
         GastoGeneralController gastoGeneralController = new GastoGeneralController(finanzasService, gson);
         PedidoController pedidoController = new PedidoController(finanzasService, gson);
+        FinanzasController finanzasController = new FinanzasController(finanzasService, gson);
 
         ReporteDAO reporteDAO = new ReporteDAOjdbc();
         ReporteService reporteService = new ReporteService(reporteDAO);
@@ -98,6 +100,7 @@ public class App {
         server.createContext("/api/compras-alimento", compraAlimentoController);
         server.createContext("/api/gastos", gastoGeneralController);
         server.createContext("/api/pedidos", pedidoController);
+        server.createContext("/api/finanzas", finanzasController);
         server.createContext("/api/reportes", reporteController);
         server.createContext("/api/auth", authController);
 

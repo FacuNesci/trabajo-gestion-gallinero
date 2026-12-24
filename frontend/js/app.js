@@ -10,7 +10,8 @@
         "cantidadMaples", "precioPorBolsa", "monto", "precioPorMaple",
         "totalIngresos", "totalMaples", "precioAlimentos", "totalGastado",
         "cantMaples", "promedioHuevos", "ingresoTotal", "totalAlimento",
-        "totalGastosGenerales", "balanceNeto"
+        "totalGastosGenerales", "balanceNeto", "totalIngresosVentas",
+        "totalEgresosAlimento", "totalEgresos"
     ]);
 
     const RAZAS = [
@@ -332,12 +333,34 @@
         }
     ];
 
+    const KPIS_FINANCIEROS = [
+        { clave: "totalIngresosVentas", etiqueta: "Ingresos por ventas" },
+        { clave: "totalEgresosAlimento", etiqueta: "Egresos de alimento", detalle: "totalKilogramosAlimento" },
+        { clave: "totalGastosGenerales", etiqueta: "Gastos generales" },
+        { clave: "totalEgresos", etiqueta: "Egresos totales", destacado: true },
+        { clave: "balanceNeto", etiqueta: "Balance neto", signoNegativo: true }
+    ];
+
     function formatearFecha(valor) {
         if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
             return valor;
         }
         const partes = valor.split("-");
         return partes[2] + "/" + partes[1] + "/" + partes[0];
+    }
+
+    function formatearMonto(valor) {
+        if (valor === null || valor === undefined || valor === "") {
+            return "—";
+        }
+        const numero = Number(valor);
+        if (!Number.isFinite(numero)) {
+            return String(valor);
+        }
+        return new Intl.NumberFormat("es-AR", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(numero);
     }
 
     function formatearValor(clave, valor) {
@@ -348,10 +371,7 @@
             return valor ? "Sí" : "No";
         }
         if (typeof valor === "number" && DECIMALES.has(clave)) {
-            return new Intl.NumberFormat("es-AR", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(valor);
+            return formatearMonto(valor);
         }
         if (clave === "fechaNacimiento" || clave === "fechaProduccion" || clave === "fechaBaja"
                 || clave === "fechaVacunacion" || clave === "proximaFecha"
@@ -1025,6 +1045,124 @@
         });
     }
 
+    function construirTarjetaResumenFinanciero() {
+        const tarjeta = crearElemento("section", { clase: "tarjeta tarjeta-kpis" });
+        const cabecera = crearElemento("div", { clase: "tarjeta-cabecera curva-cabecera" });
+        cabecera.appendChild(crearElemento("div", {}, [
+            crearElemento("h2", { texto: "Resumen financiero" }),
+            crearElemento("p", {
+                clase: "reporte-descripcion",
+                texto: "Totales acumulados de ingresos, egresos y balance neto."
+            })
+        ]));
+
+        const desde = crearElemento("input", { type: "date", id: "kpiDesde", "aria-label": "Desde" });
+        const hasta = crearElemento("input", { type: "date", id: "kpiHasta", "aria-label": "Hasta" });
+        const botonAplicar = crearElemento("button", {
+            type: "button",
+            clase: "boton secundario pequeño",
+            texto: "Aplicar período"
+        });
+        const botonTodos = crearElemento("button", {
+            type: "button",
+            clase: "boton secundario pequeño",
+            texto: "Todo el histórico"
+        });
+        const filtro = crearElemento("div", { clase: "filtro-periodo" }, [
+            crearElemento("label", { clase: "selector-lote" }, [crearElemento("span", { texto: "Desde" }), desde]),
+            crearElemento("label", { clase: "selector-lote" }, [crearElemento("span", { texto: "Hasta" }), hasta]),
+            botonAplicar,
+            botonTodos
+        ]);
+        cabecera.appendChild(filtro);
+        tarjeta.appendChild(cabecera);
+
+        const mensaje = crearElemento("p", { clase: "mensaje-curva", hidden: true });
+        const grilla = crearElemento("div", { clase: "grilla-kpis" });
+        const valores = {};
+
+        KPIS_FINANCIEROS.forEach(function (kpi) {
+            const valorNodo = crearElemento("strong", { clase: "kpi-valor", texto: "Cargando…" });
+            valores[kpi.clave] = valorNodo;
+            const tarjetaKpi = crearElemento("div", {
+                clase: "tarjeta-kpi" + (kpi.destacado ? " destacada" : "")
+            }, [
+                crearElemento("span", { clase: "kpi-etiqueta", texto: kpi.etiqueta }),
+                valorNodo
+            ]);
+            if (kpi.detalle) {
+                tarjetaKpi.appendChild(crearElemento("span", { clase: "kpi-detalle" }));
+            }
+            grilla.appendChild(tarjetaKpi);
+        });
+
+        tarjeta.appendChild(mensaje);
+        tarjeta.appendChild(grilla);
+
+        const estado = {
+            tarjeta: tarjeta,
+            mensaje: mensaje,
+            grilla: grilla,
+            desde: desde,
+            hasta: hasta
+        };
+
+        function cargar(desdeValor, hastaValor) {
+            let ruta = "/api/finanzas/resumen";
+            if (desdeValor && hastaValor) {
+                ruta = ruta + "?desde=" + encodeURIComponent(desdeValor)
+                    + "&hasta=" + encodeURIComponent(hastaValor);
+            }
+            ocultarMensajeCurva(estado);
+            grilla.classList.add("cargando");
+            global.API.get(ruta).then(function (resumen) {
+                if (!tarjeta.isConnected) {
+                    return;
+                }
+                grilla.classList.remove("cargando");
+                if (!resumen) {
+                    return;
+                }
+                KPIS_FINANCIEROS.forEach(function (kpi) {
+                    const nodo = valores[kpi.clave];
+                    nodo.textContent = "$ " + formatearMonto(resumen[kpi.clave]);
+                    if (kpi.signoNegativo && Number(resumen[kpi.clave]) < 0) {
+                        nodo.classList.add("valor-negativo");
+                    } else {
+                        nodo.classList.remove("valor-negativo");
+                    }
+                    if (kpi.detalle) {
+                        const detalle = nodo.parentNode.querySelector(".kpi-detalle");
+                        detalle.textContent = resumen[kpi.detalle] + " kg de alimento";
+                    }
+                });
+            }).catch(function (error) {
+                if (!tarjeta.isConnected) {
+                    return;
+                }
+                grilla.classList.remove("cargando");
+                actualizarMensajeCurva(estado, error.message, "error");
+            });
+        }
+
+        botonAplicar.addEventListener("click", function () {
+            if (!desde.value || !hasta.value) {
+                actualizarMensajeCurva(estado, "Completá las dos fechas del período o usá «Todo el histórico».", "error");
+                return;
+            }
+            cargar(desde.value, hasta.value);
+        });
+        botonTodos.addEventListener("click", function () {
+            desde.value = "";
+            hasta.value = "";
+            cargar();
+        });
+
+        estado.cargar = cargar;
+        cargar();
+        return estado;
+    }
+
     function construirTarjetaCurvaPostura() {
         const tarjeta = crearElemento("section", { clase: "tarjeta tarjeta-curva" });
         const cabecera = crearElemento("div", { clase: "tarjeta-cabecera curva-cabecera" });
@@ -1124,6 +1262,9 @@
         encabezado.appendChild(botonActualizar);
         contenido.appendChild(encabezado);
 
+        const estadoResumen = construirTarjetaResumenFinanciero();
+        contenido.appendChild(estadoResumen.tarjeta);
+
         const estadoCurva = construirTarjetaCurvaPostura();
         contenido.appendChild(estadoCurva.tarjeta);
 
@@ -1142,6 +1283,7 @@
 
         botonActualizar.addEventListener("click", function () {
             cargarReportes(contenedores);
+            estadoResumen.cargar(estadoResumen.desde.value, estadoResumen.hasta.value);
             if (estadoCurva.selector.value) {
                 cargarCurvaPostura(estadoCurva, estadoCurva.selector.value);
             }
