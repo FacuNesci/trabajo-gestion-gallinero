@@ -5,10 +5,7 @@
         if (global.GALLINERO_API_URL) {
             return String(global.GALLINERO_API_URL).replace(/\/+$/, "");
         }
-        if (global.location && global.location.protocol === "file:") {
-            return "http://localhost:8080";
-        }
-        return "";
+        return "https://trabajo-gestion-gallinero.onrender.com";
     }
 
     function manejarNoAutorizado() {
