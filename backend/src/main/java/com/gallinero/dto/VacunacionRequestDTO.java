@@ -1,5 +1,6 @@
 package com.gallinero.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -13,6 +14,7 @@ public class VacunacionRequestDTO {
     private String dosisOVia;
     private LocalDate proximaFecha;
     private String observaciones;
+    private BigDecimal monto;
 
     /**
      * Constructor por defecto requerido para la deserialización JSON (Gson).
@@ -66,5 +68,13 @@ public class VacunacionRequestDTO {
 
     public void setObservaciones(String observaciones) {
         this.observaciones = observaciones;
+    }
+
+    public BigDecimal getMonto() {
+        return monto;
+    }
+
+    public void setMonto(BigDecimal monto) {
+        this.monto = monto;
     }
 }

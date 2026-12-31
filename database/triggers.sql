@@ -81,7 +81,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_suma_maples NUMERIC(10, 2);
+    v_suma_huevos INT;
     v_fecha_nacimiento DATE;
     v_maples_esperados NUMERIC(10, 2);
 BEGIN
@@ -95,25 +95,23 @@ BEGIN
             NEW.fecha_produccion, v_fecha_nacimiento;
     END IF;
 
-    v_maples_esperados := ROUND(NEW.cantidad_huevos / 30.0, 2);
-
-    IF NEW.cantidad_maples IS NULL OR NEW.cantidad_maples = 0 THEN
-        NEW.cantidad_maples := v_maples_esperados;
-    ELSIF NEW.cantidad_maples <> v_maples_esperados THEN
-        RAISE EXCEPTION 'La cantidad de maples (%) no coincide con los huevos recolectados (% / 30 = %)',
-            NEW.cantidad_maples, NEW.cantidad_huevos, v_maples_esperados;
-    END IF;
-
-    v_suma_maples := NEW.cantidad_jumbo
+    v_suma_huevos := NEW.cantidad_jumbo
                    + NEW.cantidad_extra
                    + NEW.cantidad_grande
                    + NEW.cantidad_mediano
                    + NEW.cantidad_medianito
                    + NEW.cantidad_prepostura;
 
-    IF v_suma_maples > NEW.cantidad_maples THEN
-        RAISE EXCEPTION 'La suma de maples clasificados por tamaño (%) supera el total de maples (%)',
-            v_suma_maples, NEW.cantidad_maples;
+    IF NEW.cantidad_huevos <> v_suma_huevos THEN
+        RAISE EXCEPTION 'La cantidad de huevos (%) no coincide con la suma de los huevos por tamaño (%)',
+            NEW.cantidad_huevos, v_suma_huevos;
+    END IF;
+
+    v_maples_esperados := ROUND(NEW.cantidad_huevos / 30.0, 2);
+
+    IF NEW.cantidad_maples IS DISTINCT FROM v_maples_esperados THEN
+        RAISE EXCEPTION 'La cantidad de maples (%) no coincide con los huevos recolectados (% / 30 = %)',
+            NEW.cantidad_maples, NEW.cantidad_huevos, v_maples_esperados;
     END IF;
 
     RETURN NEW;

@@ -171,6 +171,17 @@ input:focus, select:focus {
     box-shadow: 0 0 0 3px var(--acento-suave);
 }
 
+.campo-calculado input {
+    background: var(--fondo);
+    font-weight: 600;
+    cursor: default;
+}
+
+.campo-calculado input:focus {
+    border-color: var(--borde);
+    box-shadow: none;
+}
+
 .campo-ayuda, .ayuda-formulario {
     font-size: 12px;
     color: var(--texto-suave);
@@ -519,6 +530,11 @@ tbody tr:hover {
 .badge.vendido {
     background: var(--exito-suave);
     color: var(--exito);
+}
+
+.badge.entregado {
+    background: #e8f1fb;
+    color: #1d5fa8;
 }
 
 .badge.pendiente {

@@ -1,8 +1,10 @@
 package com.gallinero.service;
 
+import com.gallinero.dto.PedidoUpdateDTO;
 import com.gallinero.model.CompraAlimento;
 import com.gallinero.model.GastoGeneral;
 import com.gallinero.model.Pedido;
+import com.gallinero.model.Vacunacion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +14,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +21,7 @@ public class FinanzasServiceTest {
 
     private CompraAlimentoDAOStub compraAlimentoDAOStub;
     private GastoGeneralDAOStub gastoGeneralDAOStub;
+    private VacunacionDAOStub vacunacionDAOStub;
     private PedidoDAOStub pedidoDAOStub;
     private FinanzasService finanzasService;
 
@@ -27,8 +29,9 @@ public class FinanzasServiceTest {
     public void setUp() {
         compraAlimentoDAOStub = new CompraAlimentoDAOStub();
         gastoGeneralDAOStub = new GastoGeneralDAOStub();
+        vacunacionDAOStub = new VacunacionDAOStub();
         pedidoDAOStub = new PedidoDAOStub();
-        finanzasService = new FinanzasService(compraAlimentoDAOStub, gastoGeneralDAOStub, pedidoDAOStub);
+        finanzasService = new FinanzasService(compraAlimentoDAOStub, gastoGeneralDAOStub, vacunacionDAOStub, pedidoDAOStub);
     }
 
     @Test
@@ -161,22 +164,35 @@ public class FinanzasServiceTest {
 
     @Test
     public void registrarPedidoValidoNormalizaTipoYGuarda() throws SQLException {
-        Pedido pedido = new Pedido(LocalDate.of(2026, 1, 10), new BigDecimal("10.00"), "GRANDE", new BigDecimal("2500.00"), "Cliente", false);
+        Pedido pedido = new Pedido(LocalDate.of(2026, 1, 10), new BigDecimal("10.00"), "GRANDE", new BigDecimal("2500.00"), "Cliente", null);
 
         finanzasService.registrarPedido(1, pedido);
 
         List<Pedido> pedidos = pedidoDAOStub.listarTodos(1);
         assertEquals(1, pedidos.size());
         assertEquals("grande", pedidos.get(0).getTipoMaplePedido());
-        assertFalse(pedidos.get(0).isVendido());
+        assertEquals(Pedido.ESTADO_PENDIENTE, pedidos.get(0).getEstado());
+    }
+
+    @Test
+    public void actualizarPedidoCambiaEstadoYNormaliza() throws SQLException {
+        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", Pedido.ESTADO_PENDIENTE));
+        PedidoUpdateDTO dto = new PedidoUpdateDTO();
+        dto.setEstado("entregado");
+
+        Pedido actualizado = finanzasService.actualizarPedido(1, 1, dto);
+
+        assertEquals(Pedido.ESTADO_ENTREGADO, actualizado.getEstado());
+        assertEquals(Pedido.ESTADO_ENTREGADO, pedidoDAOStub.buscarPorId(1, 1).get().getEstado());
     }
 
     @Test
     public void registrarPedidoConDatosInvalidosLanzaExcepcion() {
-        Pedido sinFecha = new Pedido(null, new BigDecimal("1"), "grande", new BigDecimal("100"), "C", false);
-        Pedido cantidadCero = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("0"), "grande", new BigDecimal("100"), "C", false);
-        Pedido precioNegativo = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("-1"), "C", false);
-        Pedido tipoInvalido = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "gigante", new BigDecimal("100"), "C", false);
+        Pedido sinFecha = new Pedido(null, new BigDecimal("1"), "grande", new BigDecimal("100"), "C", Pedido.ESTADO_PENDIENTE);
+        Pedido cantidadCero = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("0"), "grande", new BigDecimal("100"), "C", Pedido.ESTADO_PENDIENTE);
+        Pedido precioNegativo = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("-1"), "C", Pedido.ESTADO_PENDIENTE);
+        Pedido tipoInvalido = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "gigante", new BigDecimal("100"), "C", Pedido.ESTADO_PENDIENTE);
+        Pedido estadoInvalido = new Pedido(LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "C", "FINALIZADO");
 
         IllegalArgumentException exFecha = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
@@ -202,25 +218,32 @@ public class FinanzasServiceTest {
                 finanzasService.registrarPedido(1, tipoInvalido);
             }
         });
+        IllegalArgumentException exEstado = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                finanzasService.registrarPedido(1, estadoInvalido);
+            }
+        });
 
         assertEquals("La fecha del pedido es obligatoria", exFecha.getMessage());
         assertEquals("La cantidad de maples debe ser mayor a cero", exCantidad.getMessage());
         assertEquals("El precio por maple no puede ser nulo ni negativo", exPrecio.getMessage());
         assertEquals("Tipo de maple inválido. Valores permitidos: prepostura, medianito, mediano, grande, extra, jumbo", exTipo.getMessage());
+        assertEquals("Estado de pedido inválido. Valores permitidos: PENDIENTE, ENTREGADO, VENDIDO", exEstado.getMessage());
     }
 
     @Test
     public void confirmarVentaPedidoMarcaComoVendido() throws SQLException {
-        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", false));
+        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", Pedido.ESTADO_PENDIENTE));
 
         finanzasService.confirmarVentaPedido(1, 1);
 
-        assertTrue(pedidoDAOStub.buscarPorId(1, 1).get().isVendido());
+        assertEquals(Pedido.ESTADO_VENDIDO, pedidoDAOStub.buscarPorId(1, 1).get().getEstado());
     }
 
     @Test
     public void confirmarVentaPedidoConCasosInvalidosLanzaExcepcion() throws SQLException {
-        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", true));
+        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2"), "grande", new BigDecimal("1000"), "C", Pedido.ESTADO_VENDIDO));
 
         IllegalArgumentException exId = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
@@ -248,9 +271,9 @@ public class FinanzasServiceTest {
 
     @Test
     public void listadosDePedidosFiltranCorrectamente() throws SQLException {
-        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "A", false));
-        pedidoDAOStub.agregarPedido(1, new Pedido(2, LocalDate.of(2026, 1, 15), new BigDecimal("1"), "grande", new BigDecimal("100"), "B", true));
-        pedidoDAOStub.agregarPedido(1, new Pedido(3, LocalDate.of(2026, 2, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "C", false));
+        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "A", Pedido.ESTADO_PENDIENTE));
+        pedidoDAOStub.agregarPedido(1, new Pedido(2, LocalDate.of(2026, 1, 15), new BigDecimal("1"), "grande", new BigDecimal("100"), "B", Pedido.ESTADO_VENDIDO));
+        pedidoDAOStub.agregarPedido(1, new Pedido(3, LocalDate.of(2026, 2, 1), new BigDecimal("1"), "grande", new BigDecimal("100"), "C", Pedido.ESTADO_PENDIENTE));
 
         List<Pedido> pendientes = finanzasService.listarPedidosPendientes(1);
         List<Pedido> vendidos = finanzasService.listarPedidosVendidos(1);
@@ -269,9 +292,12 @@ public class FinanzasServiceTest {
         gastoGeneralDAOStub.agregarGasto(1, new GastoGeneral(1, LocalDate.of(2026, 1, 6), "Luz", new BigDecimal("300.00")));
         gastoGeneralDAOStub.agregarGasto(1, new GastoGeneral(2, LocalDate.of(2026, 2, 6), "Agua", new BigDecimal("100.00")));
 
-        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2.00"), "grande", new BigDecimal("1000.00"), "A", true));
-        pedidoDAOStub.agregarPedido(1, new Pedido(2, LocalDate.of(2026, 1, 11), new BigDecimal("5.00"), "grande", new BigDecimal("1000.00"), "B", false));
-        pedidoDAOStub.agregarPedido(1, new Pedido(3, LocalDate.of(2026, 2, 10), new BigDecimal("1.00"), "grande", new BigDecimal("800.00"), "C", true));
+        vacunacionDAOStub.agregarVacunacion(1, new Vacunacion(1, LocalDate.of(2026, 1, 15), "Newcastle", "Oral", null, "", new BigDecimal("500.00")));
+        vacunacionDAOStub.agregarVacunacion(1, new Vacunacion(1, LocalDate.of(2026, 2, 15), "Bronquitis", "Ocular", null, "", new BigDecimal("250.00")));
+
+        pedidoDAOStub.agregarPedido(1, new Pedido(1, LocalDate.of(2026, 1, 10), new BigDecimal("2.00"), "grande", new BigDecimal("1000.00"), "A", Pedido.ESTADO_VENDIDO));
+        pedidoDAOStub.agregarPedido(1, new Pedido(2, LocalDate.of(2026, 1, 11), new BigDecimal("5.00"), "grande", new BigDecimal("1000.00"), "B", Pedido.ESTADO_ENTREGADO));
+        pedidoDAOStub.agregarPedido(1, new Pedido(3, LocalDate.of(2026, 2, 10), new BigDecimal("1.00"), "grande", new BigDecimal("800.00"), "C", Pedido.ESTADO_VENDIDO));
 
         assertEquals(new BigDecimal("2500.00"), finanzasService.calcularTotalEgresosAlimento(1));
         assertEquals(new BigDecimal("2000.00"), finanzasService.calcularEgresosAlimentoPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
@@ -279,11 +305,13 @@ public class FinanzasServiceTest {
         assertEquals(50, finanzasService.calcularKilogramosAlimentoPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
         assertEquals(new BigDecimal("400.00"), finanzasService.calcularTotalGastosGenerales(1));
         assertEquals(new BigDecimal("300.00"), finanzasService.calcularGastosGeneralesPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
-        assertEquals(new BigDecimal("2900.00"), finanzasService.calcularTotalEgresos(1));
-        assertEquals(new BigDecimal("2300.00"), finanzasService.calcularEgresosPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(new BigDecimal("750.00"), finanzasService.calcularTotalEgresosVacunacion(1));
+        assertEquals(new BigDecimal("500.00"), finanzasService.calcularEgresosVacunacionPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        assertEquals(new BigDecimal("3650.00"), finanzasService.calcularTotalEgresos(1));
+        assertEquals(new BigDecimal("2800.00"), finanzasService.calcularEgresosPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
         assertEquals(0, new BigDecimal("2800.00").compareTo(finanzasService.calcularTotalIngresosVentas(1)));
         assertEquals(0, new BigDecimal("2000.00").compareTo(finanzasService.calcularIngresosVentasPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))));
-        assertEquals(0, new BigDecimal("-100.00").compareTo(finanzasService.calcularBalanceNetoHistorico(1)));
-        assertEquals(0, new BigDecimal("-300.00").compareTo(finanzasService.calcularBalanceNetoPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))));
+        assertEquals(0, new BigDecimal("-850.00").compareTo(finanzasService.calcularBalanceNetoHistorico(1)));
+        assertEquals(0, new BigDecimal("-800.00").compareTo(finanzasService.calcularBalanceNetoPorRango(1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))));
     }
 }

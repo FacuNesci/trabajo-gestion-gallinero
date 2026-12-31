@@ -1,5 +1,6 @@
 package com.gallinero.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -14,6 +15,7 @@ public class Vacunacion {
     private String dosisOVia;
     private LocalDate proximaFecha;
     private String observaciones;
+    private BigDecimal monto;
 
     /**
      * Constructor por defecto sin argumentos.
@@ -31,14 +33,16 @@ public class Vacunacion {
      * @param dosisOVia       Dosis suministrada o vía de administración (ej. agua de bebida, inyectable).
      * @param proximaFecha    Fecha programada para el próximo refuerzo, o {@code null} si no aplica.
      * @param observaciones   Notas o comentarios adicionales sobre la aplicación.
+     * @param monto           Costo de la aplicación sanitaria.
      */
-    public Vacunacion(int nroLote, LocalDate fechaVacunacion, String tipoVacuna, String dosisOVia, LocalDate proximaFecha, String observaciones) {
+    public Vacunacion(int nroLote, LocalDate fechaVacunacion, String tipoVacuna, String dosisOVia, LocalDate proximaFecha, String observaciones, BigDecimal monto) {
         this.nroLote = nroLote;
         this.fechaVacunacion = fechaVacunacion;
         this.tipoVacuna = tipoVacuna;
         this.dosisOVia = dosisOVia;
         this.proximaFecha = proximaFecha;
         this.observaciones = observaciones;
+        this.monto = monto;
     }
 
     /**
@@ -51,8 +55,9 @@ public class Vacunacion {
      * @param dosisOVia       Dosis suministrada o vía de administración.
      * @param proximaFecha    Fecha programada para el próximo refuerzo, o {@code null} si no aplica.
      * @param observaciones   Notas o comentarios adicionales sobre la aplicación.
+     * @param monto           Costo de la aplicación sanitaria.
      */
-    public Vacunacion(int idVacunacion, int nroLote, LocalDate fechaVacunacion, String tipoVacuna, String dosisOVia, LocalDate proximaFecha, String observaciones) {
+    public Vacunacion(int idVacunacion, int nroLote, LocalDate fechaVacunacion, String tipoVacuna, String dosisOVia, LocalDate proximaFecha, String observaciones, BigDecimal monto) {
         this.idVacunacion = idVacunacion;
         this.nroLote = nroLote;
         this.fechaVacunacion = fechaVacunacion;
@@ -60,6 +65,7 @@ public class Vacunacion {
         this.dosisOVia = dosisOVia;
         this.proximaFecha = proximaFecha;
         this.observaciones = observaciones;
+        this.monto = monto;
     }
 
     public int getIdVacunacion() {
@@ -118,6 +124,14 @@ public class Vacunacion {
         this.observaciones = observaciones;
     }
 
+    public BigDecimal getMonto() {
+        return monto;
+    }
+
+    public void setMonto(BigDecimal monto) {
+        this.monto = monto;
+    }
+
     @Override
     public String toString() {
         return "Vacunacion{" +
@@ -128,6 +142,7 @@ public class Vacunacion {
                 ", dosisOVia='" + dosisOVia + '\'' +
                 ", proximaFecha=" + proximaFecha +
                 ", observaciones='" + observaciones + '\'' +
+                ", monto=" + monto +
                 '}';
     }
 }

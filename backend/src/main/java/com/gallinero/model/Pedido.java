@@ -10,13 +10,17 @@ import java.time.LocalDate;
  */
 public class Pedido {
 
+    public static final String ESTADO_PENDIENTE = "PENDIENTE";
+    public static final String ESTADO_ENTREGADO = "ENTREGADO";
+    public static final String ESTADO_VENDIDO = "VENDIDO";
+
     private int idPedido;
     private LocalDate fechaPedido;
     private BigDecimal cantidadMaples;
     private String tipoMaplePedido;
     private BigDecimal precioPorMaple;
     private String cliente;
-    private boolean vendido;
+    private String estado;
 
     /**
      * Constructor por defecto sin argumentos.
@@ -34,16 +38,16 @@ public class Pedido {
      *                        {@code mediano}, {@code grande}, {@code extra} o {@code jumbo}).
      * @param precioPorMaple  Precio unitario por maple en moneda local.
      * @param cliente         Nombre del cliente comprador, o {@code null} si no se especifica.
-     * @param vendido         Indica si el pedido ya fue concretado/cobrado ({@code true}) o sigue pendiente ({@code false}).
+     * @param estado          Estado del pedido: {@code PENDIENTE}, {@code ENTREGADO} o {@code VENDIDO}.
      */
-    public Pedido(int idPedido, LocalDate fechaPedido, BigDecimal cantidadMaples, String tipoMaplePedido, BigDecimal precioPorMaple, String cliente, boolean vendido) {
+    public Pedido(int idPedido, LocalDate fechaPedido, BigDecimal cantidadMaples, String tipoMaplePedido, BigDecimal precioPorMaple, String cliente, String estado) {
         this.idPedido = idPedido;
         this.fechaPedido = fechaPedido;
         this.cantidadMaples = cantidadMaples;
         this.tipoMaplePedido = tipoMaplePedido;
         this.precioPorMaple = precioPorMaple;
         this.cliente = cliente;
-        this.vendido = vendido;
+        this.estado = estado;
     }
 
     /**
@@ -56,15 +60,15 @@ public class Pedido {
      *                        {@code mediano}, {@code grande}, {@code extra} o {@code jumbo}).
      * @param precioPorMaple  Precio unitario por maple en moneda local.
      * @param cliente         Nombre del cliente comprador, o {@code null} si no se especifica.
-     * @param vendido         Indica si el pedido ya fue concretado/cobrado ({@code true}) o sigue pendiente ({@code false}).
+     * @param estado          Estado del pedido: {@code PENDIENTE}, {@code ENTREGADO} o {@code VENDIDO}.
      */
-    public Pedido(LocalDate fechaPedido, BigDecimal cantidadMaples, String tipoMaplePedido, BigDecimal precioPorMaple, String cliente, boolean vendido) {
+    public Pedido(LocalDate fechaPedido, BigDecimal cantidadMaples, String tipoMaplePedido, BigDecimal precioPorMaple, String cliente, String estado) {
         this.fechaPedido = fechaPedido;
         this.cantidadMaples = cantidadMaples;
         this.tipoMaplePedido = tipoMaplePedido;
         this.precioPorMaple = precioPorMaple;
         this.cliente = cliente;
-        this.vendido = vendido;
+        this.estado = estado;
     }
 
     public int getIdPedido() {
@@ -115,12 +119,12 @@ public class Pedido {
         this.cliente = cliente;
     }
 
-    public boolean isVendido() {
-        return vendido;
+    public String getEstado() {
+        return estado;
     }
 
-    public void setVendido(boolean vendido) {
-        this.vendido = vendido;
+    public void setEstado(String estado) {
+        this.estado = estado;
     }
 
     /**
@@ -144,7 +148,7 @@ public class Pedido {
                 ", tipoMaplePedido='" + tipoMaplePedido + '\'' +
                 ", precioPorMaple=" + precioPorMaple +
                 ", cliente='" + cliente + '\'' +
-                ", vendido=" + vendido +
+                ", estado='" + estado + '\'' +
                 '}';
     }
 }

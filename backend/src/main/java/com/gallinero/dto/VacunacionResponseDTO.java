@@ -2,6 +2,7 @@ package com.gallinero.dto;
 
 import com.gallinero.model.Vacunacion;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -16,6 +17,7 @@ public class VacunacionResponseDTO {
     private String dosisOVia;
     private LocalDate proximaFecha;
     private String observaciones;
+    private BigDecimal monto;
 
     /**
      * Constructor por defecto.
@@ -42,6 +44,11 @@ public class VacunacionResponseDTO {
         dto.setDosisOVia(vacunacion.getDosisOVia());
         dto.setProximaFecha(vacunacion.getProximaFecha());
         dto.setObservaciones(vacunacion.getObservaciones());
+        BigDecimal monto = vacunacion.getMonto();
+        if (monto == null) {
+            monto = BigDecimal.ZERO;
+        }
+        dto.setMonto(monto);
         return dto;
     }
 
@@ -99,5 +106,13 @@ public class VacunacionResponseDTO {
 
     public void setObservaciones(String observaciones) {
         this.observaciones = observaciones;
+    }
+
+    public BigDecimal getMonto() {
+        return monto;
+    }
+
+    public void setMonto(BigDecimal monto) {
+        this.monto = monto;
     }
 }

@@ -7,9 +7,9 @@ Sistema integral de gestión para establecimientos avícolas de postura, diseña
 ## 📋 Funcionalidades Principales
 
 - **Gestión de Lotes y Población:** Registro de lotes de aves ponedoras con fecha de nacimiento, cálculo automático de semanas de vida, seguimiento de población activa y registro de bajas/mortalidad con actualización automática en base de datos.
-- **Registro de Producción Diaria:** Carga de producción por fecha y lote, contabilización total de huevos recolectados y desglose de maples armados por tamaño (`prepostura`, `medianito`, `mediano`, `grande`, `extra`, `jumbo`) con validación de consistencia.
+- **Registro de Producción Diaria:** Carga de producción por fecha y lote, ingreso de huevos por tamaño (`prepostura`, `medianito`, `mediano`, `grande`, `extra`, `jumbo`) y cálculo automático del total de huevos y de los maples (`total ÷ 30`) con validación de consistencia.
 - **Métricas Avícolas y Postura Semanal:** Cálculo de porcentaje de postura diaria y semanal (últimos 7 días), detección de picos y mínimos históricos de producción por lote.
-- **Control Sanitario y Vacunación:** Registro histórico de aplicaciones sanitarias (tipo de vacuna, dosis/vía, observaciones), consulta de historial por lote y alertas de próximas dosis o refuerzos programados.
+- **Control Sanitario y Vacunación:** Registro histórico de aplicaciones sanitarias (tipo de vacuna, dosis/vía, costo, observaciones), consulta de historial por lote y alertas de próximas dosis o refuerzos programados.
 - **Gestión Comercial y Financiera:** Registro de compras de alimento por bolsa, gastos operativos generales y pedidos/ventas de maples por clasificación, con reportes analíticos mensuales de ingresos, egresos y balance neto.
 
 ---
@@ -20,8 +20,8 @@ El proyecto sigue una arquitectura modular en capas que separa la persistencia r
 
 - **Base de Datos (`PostgreSQL`):**
   - Esquema normalizado (`gallinero`) con dominios personalizados (`tipo_maple`), claves primarias subrogadas y compuestas (`(fecha_produccion, nro_lote)`), restricciones `CHECK` e índices de consulta.
-  - **Triggers y Funciones PL/pgSQL:** Actualización automática de `cant_gallinas_actual` ante bajas (`trg_baja_gallina`) y cálculo/validación automática de `cantidad_maples` en la producción diaria (`trg_produccion_validar`).
-  - **Vistas Analíticas SQL:** Consultas agregadas con `EXTRACT`, `GROUP BY`, `INNER JOIN` y `LEFT JOIN` para resumen productivo por lote (`v_resumen_productivo_por_lote`), estado sanitario (`v_estado_sanitario_lotes`), ventas por tamaño de maple (`v_ventas_por_tipo_maple`), flujo mensual (`v_ingresos_mensuales`, `v_egresos_alimento_mensual`, `v_gastos_generales_mensual`) y balance neto mensual (`v_balance_mensual`).
+  - **Triggers y Funciones PL/pgSQL:** Actualización automática de `cant_gallinas_actual` ante bajas (`trg_baja_gallina`) y validación de la coherencia entre huevos por tamaño, total de huevos y maples en la producción diaria (`trg_produccion_validar`).
+  - **Vistas Analíticas SQL:** Consultas agregadas con `EXTRACT`, `GROUP BY`, `INNER JOIN` y `LEFT JOIN` para resumen productivo por lote (`v_resumen_productivo_por_lote`), estado sanitario (`v_estado_sanitario_lotes`), ventas por tamaño de maple (`v_ventas_por_tipo_maple`), flujo mensual (`v_ingresos_mensuales`, `v_egresos_alimento_mensual`, `v_gastos_generales_mensual`, `v_egresos_vacunacion_mensual`) y balance neto mensual (`v_balance_mensual`).
 - **Backend Core (`Java 17` + `Maven` + `JDBC`):**
   - Acceso a datos desacoplado mediante el patrón **DAO** (`LoteDAO`, `ProduccionDAO`, `VacunacionDAO`) con implementaciones JDBC puras (`PreparedStatement`, manejo transaccional explícito con `commit`/`rollback` y `try-with-resources`).
   - Capa de servicios (`LoteService`, `ProduccionService`, `VacunacionService`) con inyección de dependencias por constructor, validaciones de negocio y manejo preciso de decimales con `BigDecimal`.

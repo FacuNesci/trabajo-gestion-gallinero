@@ -4,16 +4,21 @@ import java.math.BigDecimal;
 
 /**
  * Estrategia para calcular y evaluar el rendimiento esperado de postura
- * según la genética o raza de un lote de gallinas ponedoras.
+ * de un lote de gallinas ponedoras contra la referencia fija de 92%.
  */
 public interface CurvaPosturaStrategy {
 
     /**
-     * Obtiene el porcentaje de postura diario esperado (de 0.00 a 100.00)
+     * Porcentaje de postura ideal de referencia, fijo para todas las semanas y razas.
+     */
+    BigDecimal POSTURA_IDEAL_FIJA = new BigDecimal("92.00");
+
+    /**
+     * Obtiene el porcentaje de postura ideal de referencia (92.00%)
      * para una semana de vida determinada del lote.
      *
      * @param semanasVida Edad del lote en semanas (debe ser mayor o igual a 0).
-     * @return Porcentaje de postura esperado (ej. {@code new BigDecimal("93.00")}).
+     * @return Porcentaje de postura ideal fijo ({@code 92.00}).
      * @throws IllegalArgumentException Si {@code semanasVida} es negativo.
      */
     BigDecimal obtenerPorcentajeEsperado(int semanasVida);
@@ -31,10 +36,10 @@ public interface CurvaPosturaStrategy {
 
     /**
      * Evalúa si la producción diaria registrada presenta una caída anormal respecto
-     * a lo esperado por la curva de la raza.
+     * a la postura ideal fija de 92%.
      *
      * <p>Se considera baja cuando la postura real queda más de 5 puntos porcentuales
-     * por debajo de la postura ideal (estado ALERTA o CRITICO) y existe postura esperada.</p>
+     * por debajo de la postura ideal (estado ALERTA o CRITICO).</p>
      *
      * @param huevosRecolectados Cantidad real de huevos recolectados en la jornada.
      * @param cantidadGallinas   Cantidad de aves activas en el lote.

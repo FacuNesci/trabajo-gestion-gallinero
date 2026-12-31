@@ -1,5 +1,6 @@
 package com.gallinero.service;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -7,7 +8,6 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.gallinero.dto.VacunacionUpdateDTO;
-import com.gallinero.model.Lote;
 import com.gallinero.model.Vacunacion;
 import com.gallinero.repository.LoteDAO;
 import com.gallinero.repository.VacunacionDAO;
@@ -60,6 +60,7 @@ public class VacunacionService {
         if (vacunacion == null) {
             throw new IllegalArgumentException("La vacunación a registrar no puede ser null.");
         }
+        normalizarYValidarMonto(vacunacion);
         if (vacunacion.getFechaVacunacion() == null) {
             throw new IllegalArgumentException("La fecha de vacunación es obligatoria.");
         }
@@ -122,6 +123,9 @@ public class VacunacionService {
         if (dto.getObservaciones() != null) {
             vacunacion.setObservaciones(dto.getObservaciones().trim());
         }
+        if (dto.getMonto() != null) {
+            vacunacion.setMonto(dto.getMonto());
+        }
 
         validarVacunacionActualizada(idUsuario, vacunacion);
         vacunacionDAO.actualizar(idUsuario, vacunacion);
@@ -129,6 +133,7 @@ public class VacunacionService {
     }
 
     private void validarVacunacionActualizada(int idUsuario, Vacunacion vacunacion) throws SQLException {
+        normalizarYValidarMonto(vacunacion);
         if (vacunacion.getNroLote() <= 0) {
             throw new IllegalArgumentException("El número de lote debe ser mayor a cero");
         }
@@ -144,6 +149,15 @@ public class VacunacionService {
         }
         if (loteDAO.buscarPorNumero(idUsuario, vacunacion.getNroLote()).isEmpty()) {
             throw new IllegalArgumentException("No existe un lote registrado con el número: " + vacunacion.getNroLote());
+        }
+    }
+
+    private void normalizarYValidarMonto(Vacunacion vacunacion) {
+        if (vacunacion.getMonto() == null) {
+            vacunacion.setMonto(BigDecimal.ZERO);
+        }
+        if (vacunacion.getMonto().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El monto de la vacunación no puede ser negativo.");
         }
     }
 

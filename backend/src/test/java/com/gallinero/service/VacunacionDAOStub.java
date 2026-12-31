@@ -3,6 +3,7 @@ package com.gallinero.service;
 import com.gallinero.model.Vacunacion;
 import com.gallinero.repository.VacunacionDAO;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -77,6 +78,7 @@ public class VacunacionDAOStub implements VacunacionDAO {
                 guardada.setDosisOVia(vacunacion.getDosisOVia());
                 guardada.setProximaFecha(vacunacion.getProximaFecha());
                 guardada.setObservaciones(vacunacion.getObservaciones());
+                guardada.setMonto(vacunacion.getMonto());
                 return;
             }
         }
@@ -121,12 +123,32 @@ public class VacunacionDAOStub implements VacunacionDAO {
                 vacunacion.getTipoVacuna(),
                 vacunacion.getDosisOVia(),
                 vacunacion.getProximaFecha(),
-                vacunacion.getObservaciones()
+                vacunacion.getObservaciones(),
+                vacunacion.getMonto()
         );
     }
 
     @Override
     public List<Vacunacion> listarTodas(int idUsuario) throws SQLException {
-        throw new UnsupportedOperationException("Unimplemented method 'listarTodas'");
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
+        List<Vacunacion> resultado = new ArrayList<Vacunacion>();
+        for (int i = 0; i < vacunaciones.size(); i++) {
+            resultado.add(copiarVacunacion(vacunaciones.get(i)));
+        }
+        return resultado;
+    }
+
+    @Override
+    public List<Vacunacion> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        List<Vacunacion> vacunaciones = obtenerVacunaciones(idUsuario);
+        List<Vacunacion> resultado = new ArrayList<Vacunacion>();
+        for (int i = 0; i < vacunaciones.size(); i++) {
+            Vacunacion vacunacion = vacunaciones.get(i);
+            LocalDate fecha = vacunacion.getFechaVacunacion();
+            if (fecha != null && !fecha.isBefore(fechaDesde) && !fecha.isAfter(fechaHasta)) {
+                resultado.add(copiarVacunacion(vacunacion));
+            }
+        }
+        return resultado;
     }
 }

@@ -25,11 +25,12 @@ import java.util.Optional;
 /**
  * Servicio de lógica de negocio para el registro y análisis de {@link Produccion}.
  * <p>
- * Valida la coherencia de las cargas diarias por lote (tanto de huevos totales
- * como de maples clasificados por tamaño), calcula los porcentajes de postura
- * diaria y semanal en función de la población activa de cada camada y evalúa
- * el rendimiento contra la curva esperada de cada raza delegando en los patrones
- * {@link CurvaPosturaFactory} y Strategy ({@link EvaluadorPosturaContext}).
+ * Valida la coherencia de las cargas diarias por lote, calcula automáticamente
+ * el total de huevos y los maples a partir de los huevos clasificados por tamaño,
+ * calcula los porcentajes de postura diaria y semanal en función de la población
+ * activa de cada camada y evalúa el rendimiento contra la referencia fija de 92%
+ * delegando en los patrones {@link CurvaPosturaFactory} y Strategy
+ * ({@link EvaluadorPosturaContext}).
  * </p>
  */
 public class ProduccionService {
@@ -62,7 +63,8 @@ public class ProduccionService {
     }
 
     /**
-     * Valida y registra la producción diaria de huevos y maples de un lote.
+     * Valida y registra la producción diaria de huevos de un lote, calculando
+     * automáticamente el total y los maples a partir de los huevos por tamaño.
      *
      * @param idUsuario  Identificador del usuario propietario del lote.
      * @param produccion Entidad {@link Produccion} a registrar.
@@ -98,36 +100,8 @@ public class ProduccionService {
             throw new IllegalArgumentException("La fecha no puede ser futura");
         }
 
-        if (produccion.getCantidadHuevos() < 0) {
-            throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
-        }
-
-        if (esMapleInvalido(produccion.getMaplesExtra())
-                || esMapleInvalido(produccion.getMaplesGrande())
-                || esMapleInvalido(produccion.getMaplesJumbo())
-                || esMapleInvalido(produccion.getMaplesMediano())
-                || esMapleInvalido(produccion.getMaplesMedianito())
-                || esMapleInvalido(produccion.getMaplesPrepostura())) {
-            throw new IllegalArgumentException("Las cantidades de maples por tamaño no pueden ser nulas ni negativas");
-        }
-
-        BigDecimal sumaMaples = produccion.getMaplesJumbo()
-                .add(produccion.getMaplesExtra())
-                .add(produccion.getMaplesGrande())
-                .add(produccion.getMaplesMediano())
-                .add(produccion.getMaplesMedianito())
-                .add(produccion.getMaplesPrepostura());
-
-        if (produccion.getCantidadMaples() != null
-                && produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
-        }
-
-        validarYCalcularMaples(produccion);
-
-        if (sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
-            throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
-        }
+        validarHuevosPorTamano(produccion);
+        calcularTotales(produccion);
 
         if (produccionDAO.buscarPorFechaYLote(idUsuario, fecha, produccion.getNroLote()).isPresent()) {
             throw new IllegalArgumentException("Ya existe una producción registrada para ese lote en la fecha indicada");
@@ -170,29 +144,23 @@ public class ProduccionService {
         }
 
         Produccion produccion = produccionOpcional.get();
-        if (dto.getCantidadHuevos() != null) {
-            produccion.setCantidadHuevos(dto.getCantidadHuevos());
+        if (dto.getHuevosJumbo() != null) {
+            produccion.setHuevosJumbo(dto.getHuevosJumbo());
         }
-        if (dto.getCantidadMaples() != null) {
-            produccion.setCantidadMaples(dto.getCantidadMaples());
+        if (dto.getHuevosExtra() != null) {
+            produccion.setHuevosExtra(dto.getHuevosExtra());
         }
-        if (dto.getMaplesJumbo() != null) {
-            produccion.setMaplesJumbo(dto.getMaplesJumbo());
+        if (dto.getHuevosGrande() != null) {
+            produccion.setHuevosGrande(dto.getHuevosGrande());
         }
-        if (dto.getMaplesExtra() != null) {
-            produccion.setMaplesExtra(dto.getMaplesExtra());
+        if (dto.getHuevosMediano() != null) {
+            produccion.setHuevosMediano(dto.getHuevosMediano());
         }
-        if (dto.getMaplesGrande() != null) {
-            produccion.setMaplesGrande(dto.getMaplesGrande());
+        if (dto.getHuevosMedianito() != null) {
+            produccion.setHuevosMedianito(dto.getHuevosMedianito());
         }
-        if (dto.getMaplesMediano() != null) {
-            produccion.setMaplesMediano(dto.getMaplesMediano());
-        }
-        if (dto.getMaplesMedianito() != null) {
-            produccion.setMaplesMedianito(dto.getMaplesMedianito());
-        }
-        if (dto.getMaplesPrepostura() != null) {
-            produccion.setMaplesPrepostura(dto.getMaplesPrepostura());
+        if (dto.getHuevosPrepostura() != null) {
+            produccion.setHuevosPrepostura(dto.getHuevosPrepostura());
         }
 
         validarProduccionActualizada(idUsuario, produccion);
@@ -250,8 +218,7 @@ public class ProduccionService {
     }
 
     /**
-     * Evalúa la postura diaria real de un lote contra la postura ideal esperada
-     * para su edad en semanas y su raza.
+     * Evalúa la postura diaria real de un lote contra la postura ideal fija de 92%.
      *
      * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote Número del lote a evaluar.
@@ -272,8 +239,8 @@ public class ProduccionService {
     }
 
     /**
-     * Evalúa la postura semanal real de un lote contra la postura ideal esperada
-     * para su edad en semanas y su raza al final de la ventana evaluada.
+     * Evalúa la postura semanal real de un lote contra la postura ideal fija de 92%
+     * al final de la ventana evaluada.
      *
      * @param idUsuario      Identificador del usuario propietario del lote.
      * @param nroLote        Número del lote a evaluar.
@@ -294,25 +261,22 @@ public class ProduccionService {
     }
 
     /**
-     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas.
-     * <p>
-     * Mantiene la curva estándar Lohmann Brown por compatibilidad cuando no se indica raza.
-     * </p>
+     * Devuelve el porcentaje de postura ideal fijo de 92% para cualquier edad del lote.
      *
      * @param semanasDeVida Semanas de vida cumplidas por el lote.
-     * @return Porcentaje de postura ideal esperado.
+     * @return Porcentaje de postura ideal fijo ({@code 92.00}).
      */
     public double obtenerPosturaIdealPorSemana(long semanasDeVida) {
         return obtenerPosturaIdealPorSemana(semanasDeVida, "LOHMANN_BROWN").doubleValue();
     }
 
     /**
-     * Devuelve el porcentaje de postura ideal esperado según la edad del lote en semanas y su raza,
-     * resolviendo la estrategia de curva correspondiente mediante {@link CurvaPosturaFactory}.
+     * Devuelve el porcentaje de postura ideal fijo de 92% para cualquier edad y raza,
+     * validando la raza mediante {@link CurvaPosturaFactory}.
      *
      * @param semanasDeVida Semanas de vida cumplidas por el lote (debe ser mayor o igual a 0).
      * @param raza          Raza del lote evaluado (ej. {@code "LOHMANN_BROWN"} o {@code "RHODE_ISLAND_RED"}).
-     * @return Porcentaje de postura ideal esperado.
+     * @return Porcentaje de postura ideal fijo ({@code 92.00}).
      * @throws IllegalArgumentException Si {@code semanasDeVida} es negativo, o si la raza es nula, vacía o no está soportada.
      */
     public BigDecimal obtenerPosturaIdealPorSemana(long semanasDeVida, String raza) {
@@ -472,9 +436,9 @@ public class ProduccionService {
     /**
      * Construye la serie de postura real e ideal para un lote.
      * Cuando existen registros de producción, devuelve un punto por cada fecha registrada
-     * con el porcentaje real, el ideal según la raza y la diferencia. Cuando no existen
-     * registros, devuelve puntos semanales con la curva ideal desde la semana 0 hasta la
-     * edad actual del lote para permitir visualizar la referencia esperada.
+     * con el porcentaje real, el ideal fijo de 92% y la diferencia. Cuando no existen
+     * registros, devuelve puntos semanales con la referencia fija de 92% desde la semana 0
+     * hasta la edad actual del lote para permitir visualizar la línea ideal.
      *
      * @param idUsuario Identificador del usuario propietario del lote.
      * @param nroLote   Número del lote a consultar.
@@ -587,8 +551,28 @@ public class ProduccionService {
         return (totalHuevos * 100.0) / ((double) lote.getCantGallinasActual() * registros.size());
     }
 
-    private boolean esMapleInvalido(BigDecimal cantidad) {
-        return cantidad == null || cantidad.compareTo(BigDecimal.ZERO) < 0;
+    private void validarHuevosPorTamano(Produccion produccion) {
+        if (produccion.getHuevosJumbo() < 0
+                || produccion.getHuevosExtra() < 0
+                || produccion.getHuevosGrande() < 0
+                || produccion.getHuevosMediano() < 0
+                || produccion.getHuevosMedianito() < 0
+                || produccion.getHuevosPrepostura() < 0) {
+            throw new IllegalArgumentException("Las cantidades de huevos por tamaño no pueden ser negativas");
+        }
+    }
+
+    private void calcularTotales(Produccion produccion) {
+        int totalHuevos = produccion.getHuevosJumbo()
+                + produccion.getHuevosExtra()
+                + produccion.getHuevosGrande()
+                + produccion.getHuevosMediano()
+                + produccion.getHuevosMedianito()
+                + produccion.getHuevosPrepostura();
+        produccion.setCantidadHuevos(totalHuevos);
+        BigDecimal maples = BigDecimal.valueOf(totalHuevos)
+                .divide(new BigDecimal("30"), 2, RoundingMode.HALF_UP);
+        produccion.setCantidadMaples(maples);
     }
 
     private void validarProduccionActualizada(int idUsuario, Produccion produccion) throws SQLException {
@@ -611,49 +595,9 @@ public class ProduccionService {
         if (produccion.getFechaProduccion().isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("La fecha no puede ser futura");
         }
-        if (produccion.getCantidadHuevos() < 0) {
-            throw new IllegalArgumentException("La cantidad de huevos debe ser positiva");
-        }
 
-        if (esMapleInvalido(produccion.getMaplesExtra())
-                || esMapleInvalido(produccion.getMaplesGrande())
-                || esMapleInvalido(produccion.getMaplesJumbo())
-                || esMapleInvalido(produccion.getMaplesMediano())
-                || esMapleInvalido(produccion.getMaplesMedianito())
-                || esMapleInvalido(produccion.getMaplesPrepostura())) {
-            throw new IllegalArgumentException("Las cantidades de maples por tamaño no pueden ser nulas ni negativas");
-        }
-
-        if (produccion.getCantidadMaples() != null
-                && produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("La cantidad total de maples no puede ser negativa");
-        }
-
-        validarYCalcularMaples(produccion);
-
-        BigDecimal sumaMaples = produccion.getMaplesJumbo()
-                .add(produccion.getMaplesExtra())
-                .add(produccion.getMaplesGrande())
-                .add(produccion.getMaplesMediano())
-                .add(produccion.getMaplesMedianito())
-                .add(produccion.getMaplesPrepostura());
-        if (sumaMaples.compareTo(produccion.getCantidadMaples()) > 0) {
-            throw new IllegalArgumentException("La suma de maples por tamaño supera la cantidad total de maples");
-        }
-    }
-
-    private void validarYCalcularMaples(Produccion produccion) {
-        BigDecimal maplesEsperados = new BigDecimal(produccion.getCantidadHuevos())
-                .divide(new BigDecimal("30"), 2, RoundingMode.HALF_UP);
-
-        if (produccion.getCantidadMaples() == null
-                || produccion.getCantidadMaples().compareTo(BigDecimal.ZERO) == 0) {
-            produccion.setCantidadMaples(maplesEsperados);
-        } else if (produccion.getCantidadMaples().compareTo(maplesEsperados) != 0) {
-            throw new IllegalArgumentException("La cantidad de maples (" + produccion.getCantidadMaples()
-                    + ") no coincide con los huevos recolectados (" + produccion.getCantidadHuevos()
-                    + " / 30 = " + maplesEsperados + ")");
-        }
+        validarHuevosPorTamano(produccion);
+        calcularTotales(produccion);
     }
 
     private void validarExistenciaLote(int idUsuario, int nroLote) throws SQLException {

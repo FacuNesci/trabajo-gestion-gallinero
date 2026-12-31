@@ -13,7 +13,7 @@ public class PedidoUpdateDTO {
     private String tipoMaplePedido;
     private BigDecimal precioPorMaple;
     private String cliente;
-    private Boolean vendido;
+    private String estado;
 
     /**
      * Constructor por defecto requerido para la deserialización JSON (Gson).
@@ -61,11 +61,11 @@ public class PedidoUpdateDTO {
         this.cliente = cliente;
     }
 
-    public Boolean getVendido() {
-        return vendido;
+    public String getEstado() {
+        return estado;
     }
 
-    public void setVendido(Boolean vendido) {
-        this.vendido = vendido;
+    public void setEstado(String estado) {
+        this.estado = estado;
     }
 }

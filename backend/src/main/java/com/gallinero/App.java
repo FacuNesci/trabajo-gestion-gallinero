@@ -78,7 +78,7 @@ public class App {
         CompraAlimentoDAO compraAlimentoDAO = new CompraAlimentoDAOjdbc();
         GastoGeneralDAO gastoGeneralDAO = new GastoGeneralDAOjdbc();
         PedidoDAO pedidoDAO = new PedidoDAOjdbc();
-        FinanzasService finanzasService = new FinanzasService(compraAlimentoDAO, gastoGeneralDAO, pedidoDAO);
+        FinanzasService finanzasService = new FinanzasService(compraAlimentoDAO, gastoGeneralDAO, vacunacionDAO, pedidoDAO);
         CompraAlimentoController compraAlimentoController = new CompraAlimentoController(finanzasService, gson);
         GastoGeneralController gastoGeneralController = new GastoGeneralController(finanzasService, gson);
         PedidoController pedidoController = new PedidoController(finanzasService, gson);

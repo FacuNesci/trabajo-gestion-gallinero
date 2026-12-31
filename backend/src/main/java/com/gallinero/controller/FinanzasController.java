@@ -110,6 +110,7 @@ public class FinanzasController implements HttpHandler {
         BigDecimal totalEgresosAlimento;
         int totalKilogramosAlimento;
         BigDecimal totalGastosGenerales;
+        BigDecimal totalEgresosVacunacion;
         BigDecimal totalEgresos;
         BigDecimal balanceNeto;
 
@@ -118,6 +119,7 @@ public class FinanzasController implements HttpHandler {
             totalEgresosAlimento = finanzasService.calcularEgresosAlimentoPorRango(idUsuario, desde, hasta);
             totalKilogramosAlimento = finanzasService.calcularKilogramosAlimentoPorRango(idUsuario, desde, hasta);
             totalGastosGenerales = finanzasService.calcularGastosGeneralesPorRango(idUsuario, desde, hasta);
+            totalEgresosVacunacion = finanzasService.calcularEgresosVacunacionPorRango(idUsuario, desde, hasta);
             totalEgresos = finanzasService.calcularEgresosPorRango(idUsuario, desde, hasta);
             balanceNeto = finanzasService.calcularBalanceNetoPorRango(idUsuario, desde, hasta);
         } else {
@@ -125,6 +127,7 @@ public class FinanzasController implements HttpHandler {
             totalEgresosAlimento = finanzasService.calcularTotalEgresosAlimento(idUsuario);
             totalKilogramosAlimento = finanzasService.calcularTotalKilogramosAlimento(idUsuario);
             totalGastosGenerales = finanzasService.calcularTotalGastosGenerales(idUsuario);
+            totalEgresosVacunacion = finanzasService.calcularTotalEgresosVacunacion(idUsuario);
             totalEgresos = finanzasService.calcularTotalEgresos(idUsuario);
             balanceNeto = finanzasService.calcularBalanceNetoHistorico(idUsuario);
         }
@@ -134,6 +137,7 @@ public class FinanzasController implements HttpHandler {
                 totalEgresosAlimento,
                 totalKilogramosAlimento,
                 totalGastosGenerales,
+                totalEgresosVacunacion,
                 totalEgresos,
                 balanceNeto
         );

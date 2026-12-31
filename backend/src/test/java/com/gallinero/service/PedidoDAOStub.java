@@ -47,12 +47,12 @@ public class PedidoDAOStub implements PedidoDAO {
     }
 
     @Override
-    public List<Pedido> listarPorEstado(int idUsuario, boolean vendido) throws SQLException {
+    public List<Pedido> listarPorEstado(int idUsuario, String estado) throws SQLException {
         List<Pedido> pedidos = obtenerPedidos(idUsuario);
         List<Pedido> resultado = new ArrayList<Pedido>();
         for (int i = 0; i < pedidos.size(); i++) {
             Pedido pedido = pedidos.get(i);
-            if (pedido.isVendido() == vendido) {
+            if (pedido.getEstado() != null && pedido.getEstado().equals(estado)) {
                 resultado.add(copiarPedido(pedido));
             }
         }
@@ -76,12 +76,12 @@ public class PedidoDAOStub implements PedidoDAO {
     }
 
     @Override
-    public boolean marcarComoVendido(int idUsuario, int idPedido) throws SQLException {
+    public boolean actualizarEstado(int idUsuario, int idPedido, String estado) throws SQLException {
         List<Pedido> pedidos = obtenerPedidos(idUsuario);
         for (int i = 0; i < pedidos.size(); i++) {
             Pedido pedido = pedidos.get(i);
             if (pedido.getIdPedido() == idPedido) {
-                pedido.setVendido(true);
+                pedido.setEstado(estado);
                 return true;
             }
         }
@@ -99,7 +99,7 @@ public class PedidoDAOStub implements PedidoDAO {
                 guardado.setTipoMaplePedido(pedido.getTipoMaplePedido());
                 guardado.setPrecioPorMaple(pedido.getPrecioPorMaple());
                 guardado.setCliente(pedido.getCliente());
-                guardado.setVendido(pedido.isVendido());
+                guardado.setEstado(pedido.getEstado());
                 return;
             }
         }
@@ -140,7 +140,7 @@ public class PedidoDAOStub implements PedidoDAO {
                 pedido.getTipoMaplePedido(),
                 pedido.getPrecioPorMaple(),
                 pedido.getCliente(),
-                pedido.isVendido()
+                pedido.getEstado()
         );
     }
 }

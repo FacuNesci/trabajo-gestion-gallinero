@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -52,14 +51,14 @@ public class ObserverPosturaTest {
         assertEquals(1, evaluacion.getNroLote());
         assertEquals(EvaluacionPostura.EstadoPostura.ALERTA, evaluacion.getEstado());
         assertEquals(85.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(-10.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-7.0, evaluacion.getDiferencia(), 0.0001);
         assertNotNull(produccionService.getMonitorPostura());
     }
 
     @Test
     public void registrarProduccionEnCriticoNotificaObservador() throws SQLException {
-        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 80, "2.67");
+        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 6), 1, 79, "2.63");
 
         produccionService.registrarProduccion(1, produccion);
 
@@ -78,13 +77,17 @@ public class ObserverPosturaTest {
     }
 
     @Test
-    public void registrarProduccionSinPosturaEsperadaNoNotificaObservador() throws SQLException {
+    public void registrarProduccionLoteJovenConPosturaBajaNotificaObservador() throws SQLException {
         loteDAOStub.agregarLote(1, new Lote(2, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN"));
         Produccion produccion = crearProduccion(LocalDate.of(2026, 4, 1), 2, 20, "0.67");
 
         produccionService.registrarProduccion(1, produccion);
 
-        assertTrue(registroAlertasObservador.getAlertasRegistradas().isEmpty());
+        List<EvaluacionPostura> alertas = registroAlertasObservador.getAlertasRegistradas();
+        assertEquals(1, alertas.size());
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, alertas.get(0).getEstado());
+        assertEquals(92.0, alertas.get(0).getPosturaIdeal(), 0.0001);
+        assertEquals(-72.0, alertas.get(0).getDiferencia(), 0.0001);
     }
 
     @Test
@@ -129,21 +132,17 @@ public class ObserverPosturaTest {
     }
 
     private Produccion crearProduccion(LocalDate fecha, int nroLote, int cantidadHuevos, String cantidadMaples) {
-        BigDecimal total = new BigDecimal(cantidadMaples);
-        BigDecimal porTipo = total.divide(new BigDecimal("6"), 2, RoundingMode.DOWN);
-        BigDecimal resto = total.subtract(porTipo.multiply(new BigDecimal("6")));
-
         return new Produccion(
                 fecha,
                 nroLote,
-                total,
+                new BigDecimal(cantidadMaples),
                 cantidadHuevos,
-                porTipo,
-                porTipo,
-                porTipo,
-                porTipo,
-                porTipo,
-                porTipo.add(resto)
+                0,
+                0,
+                cantidadHuevos,
+                0,
+                0,
+                0
         );
     }
 }

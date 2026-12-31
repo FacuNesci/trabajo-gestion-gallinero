@@ -47,7 +47,7 @@ public class ReporteDAOjdbc implements ReporteDAO {
             + "FROM gallinero.v_estado_sanitario_lotes WHERE id_usuario = ? ORDER BY nro_lote";
 
     private static final String SQL_BALANCE_MENSUAL = "SELECT anio, mes, total_ingresos, total_alimento, "
-            + "total_gastos_generales, balance_neto "
+            + "total_gastos_generales, total_vacunacion, balance_neto "
             + "FROM gallinero.v_balance_mensual WHERE id_usuario = ? ORDER BY anio, mes";
 
     /**
@@ -253,9 +253,11 @@ public class ReporteDAOjdbc implements ReporteDAO {
         BigDecimal totalIngresos = rs.getBigDecimal("total_ingresos");
         BigDecimal totalAlimento = rs.getBigDecimal("total_alimento");
         BigDecimal totalGastosGenerales = rs.getBigDecimal("total_gastos_generales");
+        BigDecimal totalVacunacion = rs.getBigDecimal("total_vacunacion");
         BigDecimal balanceNeto = rs.getBigDecimal("balance_neto");
 
-        return new BalanceMensualDTO(anio, mes, totalIngresos, totalAlimento, totalGastosGenerales, balanceNeto);
+        return new BalanceMensualDTO(anio, mes, totalIngresos, totalAlimento, totalGastosGenerales,
+                totalVacunacion, balanceNeto);
     }
 
     private Integer obtenerEntero(ResultSet rs, String columna) throws SQLException {

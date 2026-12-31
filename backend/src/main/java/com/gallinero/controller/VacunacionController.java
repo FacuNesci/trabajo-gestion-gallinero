@@ -174,7 +174,8 @@ public class VacunacionController implements HttpHandler {
                 tipoVacuna,
                 dosisOVia,
                 dto.getProximaFecha(),
-                observaciones
+                observaciones,
+                dto.getMonto()
         );
 
         vacunacionService.registrarVacunacion(idUsuario, nuevaVacunacion);

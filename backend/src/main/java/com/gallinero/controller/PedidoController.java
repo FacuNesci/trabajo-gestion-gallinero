@@ -147,7 +147,7 @@ public class PedidoController implements HttpHandler {
                 tipoMaplePedido,
                 dto.getPrecioPorMaple(),
                 cliente,
-                dto.isVendido()
+                dto.getEstado()
         );
 
         finanzasService.registrarPedido(idUsuario, nuevoPedido);

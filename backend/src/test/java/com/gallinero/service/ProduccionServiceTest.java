@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -125,7 +124,7 @@ public class ProduccionServiceTest {
     }
 
     @Test
-    public void registrarProduccionConHuevosNegativosLanzaExcepcion() {
+    public void registrarProduccionConHuevosPorTamanoNegativosLanzaExcepcion() {
         Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, -1, "0.00");
 
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
@@ -134,123 +133,129 @@ public class ProduccionServiceTest {
                 produccionService.registrarProduccion(1, produccion);
             }
         });
-        assertEquals("La cantidad de huevos debe ser positiva", excepcion.getMessage());
+        assertEquals("Las cantidades de huevos por tamaño no pueden ser negativas", excepcion.getMessage());
     }
 
     @Test
-    public void registrarProduccionConMaplePorTamanoNuloLanzaExcepcion() {
+    public void registrarProduccionCalculaTotalesDesdeHuevosPorTamano() throws SQLException {
         Produccion produccion = new Produccion(
                 LocalDate.of(2026, 1, 10),
                 1,
-                new BigDecimal("3.00"),
-                90,
-                new BigDecimal("1.00"),
-                null,
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("0.00"),
-                new BigDecimal("0.00")
-        );
-
-        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
-            @Override
-            public void execute() throws Throwable {
-                produccionService.registrarProduccion(1, produccion);
-            }
-        });
-        assertEquals("Las cantidades de maples por tamaño no pueden ser nulas ni negativas", excepcion.getMessage());
-    }
-
-    @Test
-    public void registrarProduccionConMaplePorTamanoNegativoLanzaExcepcion() {
-        Produccion produccion = new Produccion(
-                LocalDate.of(2026, 1, 10),
-                1,
-                new BigDecimal("3.00"),
-                90,
-                new BigDecimal("1.00"),
-                new BigDecimal("-1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("0.00"),
-                new BigDecimal("0.00")
-        );
-
-        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
-            @Override
-            public void execute() throws Throwable {
-                produccionService.registrarProduccion(1, produccion);
-            }
-        });
-        assertEquals("Las cantidades de maples por tamaño no pueden ser nulas ni negativas", excepcion.getMessage());
-    }
-
-    @Test
-    public void registrarProduccionConSumaDeMaplesMayorAlTotalLanzaExcepcion() {
-        Produccion produccion = new Produccion(
-                LocalDate.of(2026, 1, 10),
-                1,
-                new BigDecimal("3.00"),
-                90,
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("0.00"),
-                new BigDecimal("0.00")
-        );
-
-        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
-            @Override
-            public void execute() throws Throwable {
-                produccionService.registrarProduccion(1, produccion);
-            }
-        });
-        assertEquals("La suma de maples por tamaño supera la cantidad total de maples", excepcion.getMessage());
-    }
-
-    @Test
-    public void registrarProduccionConMaplesInconsistentesConHuevosLanzaExcepcion() {
-        Produccion produccion = crearProduccion(LocalDate.of(2026, 1, 10), 1, 90, "4.00");
-
-        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
-            @Override
-            public void execute() throws Throwable {
-                produccionService.registrarProduccion(1, produccion);
-            }
-        });
-        assertEquals("La cantidad de maples (4.00) no coincide con los huevos recolectados (90 / 30 = 3.00)", excepcion.getMessage());
-    }
-
-    @Test
-    public void registrarProduccionConMaplesCeroCalculaTotalSegunHuevos() throws SQLException {
-        Produccion produccion = new Produccion(
-                LocalDate.of(2026, 1, 10),
-                1,
-                BigDecimal.ZERO,
-                90,
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("1.00"),
-                BigDecimal.ZERO,
-                BigDecimal.ZERO,
-                BigDecimal.ZERO
+                new BigDecimal("999.00"),
+                999,
+                60,
+                150,
+                180,
+                120,
+                60,
+                30
         );
 
         produccionService.registrarProduccion(1, produccion);
 
         Optional<Produccion> guardada = produccionDAOStub.buscarPorFechaYLote(1, LocalDate.of(2026, 1, 10), 1);
         assertTrue(guardada.isPresent());
-        assertEquals(0, new BigDecimal("3.00").compareTo(guardada.get().getCantidadMaples()));
+        assertEquals(600, guardada.get().getCantidadHuevos());
+        assertEquals(0, new BigDecimal("20.00").compareTo(guardada.get().getCantidadMaples()));
+        assertEquals(60, guardada.get().getHuevosJumbo());
+        assertEquals(150, guardada.get().getHuevosExtra());
+        assertEquals(180, guardada.get().getHuevosGrande());
+        assertEquals(120, guardada.get().getHuevosMediano());
+        assertEquals(60, guardada.get().getHuevosMedianito());
+        assertEquals(30, guardada.get().getHuevosPrepostura());
     }
 
     @Test
-    public void actualizarProduccionConMaplesInconsistentesConHuevosLanzaExcepcion() throws SQLException {
+    public void registrarProduccionConHuevosPorTamanoNegativosEnUnCampoEspecificoLanzaExcepcion() {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                new BigDecimal("3.00"),
+                90,
+                0,
+                -1,
+                90,
+                0,
+                0,
+                0
+        );
+
+        IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            @Override
+            public void execute() throws Throwable {
+                produccionService.registrarProduccion(1, produccion);
+            }
+        });
+        assertEquals("Las cantidades de huevos por tamaño no pueden ser negativas", excepcion.getMessage());
+    }
+
+    @Test
+    public void registrarProduccionConTodosLosTamanoVaciosCalculaCero() throws SQLException {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                new BigDecimal("999.00"),
+                999,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+        );
+
+        produccionService.registrarProduccion(1, produccion);
+
+        Optional<Produccion> guardada = produccionDAOStub.buscarPorFechaYLote(1, LocalDate.of(2026, 1, 10), 1);
+        assertTrue(guardada.isPresent());
+        assertEquals(0, guardada.get().getCantidadHuevos());
+        assertEquals(0, BigDecimal.ZERO.compareTo(guardada.get().getCantidadMaples()));
+    }
+
+    @Test
+    public void registrarProduccionCalculaMaplesConRedondeoHaciaArriba() throws SQLException {
+        Produccion produccion = new Produccion(
+                LocalDate.of(2026, 1, 10),
+                1,
+                BigDecimal.ZERO,
+                0,
+                100,
+                0,
+                0,
+                0,
+                0,
+                0
+        );
+
+        produccionService.registrarProduccion(1, produccion);
+
+        Optional<Produccion> guardada = produccionDAOStub.buscarPorFechaYLote(1, LocalDate.of(2026, 1, 10), 1);
+        assertTrue(guardada.isPresent());
+        assertEquals(100, guardada.get().getCantidadHuevos());
+        assertEquals(0, new BigDecimal("3.33").compareTo(guardada.get().getCantidadMaples()));
+    }
+
+    @Test
+    public void actualizarProduccionRecalculaTotalesDesdeHuevosPorTamano() throws SQLException {
         LocalDate fecha = LocalDate.of(2026, 1, 10);
         produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 1, 90, "3.00"));
         ProduccionUpdateDTO dto = new ProduccionUpdateDTO();
-        dto.setCantidadHuevos(90);
-        dto.setCantidadMaples(new BigDecimal("4.00"));
+        dto.setHuevosJumbo(30);
+
+        Produccion actualizada = produccionService.actualizarProduccion(1, fecha, 1, dto);
+
+        assertEquals(30, actualizada.getHuevosJumbo());
+        assertEquals(90, actualizada.getHuevosGrande());
+        assertEquals(120, actualizada.getCantidadHuevos());
+        assertEquals(0, new BigDecimal("4.00").compareTo(actualizada.getCantidadMaples()));
+    }
+
+    @Test
+    public void actualizarProduccionConHuevosPorTamanoNegativosLanzaExcepcion() throws SQLException {
+        LocalDate fecha = LocalDate.of(2026, 1, 10);
+        produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 1, 90, "3.00"));
+        ProduccionUpdateDTO dto = new ProduccionUpdateDTO();
+        dto.setHuevosExtra(-5);
 
         IllegalArgumentException excepcion = assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
@@ -258,7 +263,7 @@ public class ProduccionServiceTest {
                 produccionService.actualizarProduccion(1, fecha, 1, dto);
             }
         });
-        assertEquals("La cantidad de maples (4.00) no coincide con los huevos recolectados (90 / 30 = 3.00)", excepcion.getMessage());
+        assertEquals("Las cantidades de huevos por tamaño no pueden ser negativas", excepcion.getMessage());
     }
 
     @Test
@@ -410,7 +415,7 @@ public class ProduccionServiceTest {
     }
 
     @Test
-    public void evaluarPosturaDiariaLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
+    public void evaluarPosturaDiariaLoteMenorA18SemanasUsaIdealFijoYDevuelveCritico() throws SQLException {
         Lote loteJoven = new Lote(10, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(1, loteJoven);
         produccionDAOStub.agregarProduccion(1, crearProduccion(LocalDate.of(2026, 4, 1), 10, 20, "0.67"));
@@ -419,9 +424,9 @@ public class ProduccionServiceTest {
 
         assertEquals(12, evaluacion.getSemanasDeVida());
         assertEquals(20.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(0.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(20.0, evaluacion.getDiferencia(), 0.0001);
-        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion.getEstado());
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-72.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
     }
 
     @Test
@@ -435,8 +440,8 @@ public class ProduccionServiceTest {
 
         assertEquals(27, evaluacion.getSemanasDeVida());
         assertEquals(95.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(0.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(3.0, evaluacion.getDiferencia(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
     }
 
@@ -449,7 +454,8 @@ public class ProduccionServiceTest {
 
         EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(1, 12, fecha);
 
-        assertEquals(-5.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-2.0, evaluacion.getDiferencia(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
     }
 
@@ -462,7 +468,8 @@ public class ProduccionServiceTest {
 
         EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(1, 13, fecha);
 
-        assertEquals(-10.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-7.0, evaluacion.getDiferencia(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.ALERTA, evaluacion.getEstado());
     }
 
@@ -471,16 +478,17 @@ public class ProduccionServiceTest {
         Lote lote = new Lote(14, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(1, lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
-        produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 14, 80, "2.67"));
+        produccionDAOStub.agregarProduccion(1, crearProduccion(fecha, 14, 79, "2.63"));
 
         EvaluacionPostura evaluacion = produccionService.evaluarPosturaDiaria(1, 14, fecha);
 
-        assertEquals(-15.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-13.0, evaluacion.getDiferencia(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
     }
 
     @Test
-    public void evaluarPosturaSemanalCalculaContraIdealSemanal() throws SQLException {
+    public void evaluarPosturaSemanalCalculaContraIdealFijo() throws SQLException {
         Lote lote = new Lote(15, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(1, lote);
         LocalDate fechaFin = LocalDate.of(2026, 1, 6);
@@ -494,21 +502,22 @@ public class ProduccionServiceTest {
 
         assertEquals(27, evaluacion.getSemanasDeVida());
         assertEquals(90.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(-5.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-2.0, evaluacion.getDiferencia(), 0.0001);
         assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
     }
 
     @Test
-    public void evaluarPosturaSemanalLoteMenorA18SemanasDevuelveSinPostura() throws SQLException {
+    public void evaluarPosturaSemanalLoteMenorA18SemanasUsaIdealFijoYDevuelveCritico() throws SQLException {
         Lote loteJoven = new Lote(16, LocalDate.of(2026, 1, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(1, loteJoven);
         produccionDAOStub.agregarProduccion(1, crearProduccion(LocalDate.of(2026, 4, 1), 16, 20, "0.67"));
 
         EvaluacionPostura evaluacion = produccionService.evaluarPosturaSemanal(1, 16, LocalDate.of(2026, 4, 1));
 
-        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion.getEstado());
-        assertEquals(0.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-72.0, evaluacion.getDiferencia(), 0.0001);
     }
 
     @Test
@@ -534,7 +543,7 @@ public class ProduccionServiceTest {
     }
 
     @Test
-    public void evaluarPosturaDiariaRhodeIslandRedUsaCurvaPropia() throws SQLException {
+    public void evaluarPosturaDiariaRhodeIslandRedUsaIdealFijo() throws SQLException {
         Lote lote = new Lote(20, LocalDate.of(2025, 7, 1), 100, 100, "RHODE_ISLAND_RED");
         loteDAOStub.agregarLote(1, lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
@@ -544,13 +553,13 @@ public class ProduccionServiceTest {
 
         assertEquals(27, evaluacion.getSemanasDeVida());
         assertEquals(80.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(80.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(0.0, evaluacion.getDiferencia(), 0.0001);
-        assertEquals(EvaluacionPostura.EstadoPostura.OPTIMO, evaluacion.getEstado());
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-12.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.ALERTA, evaluacion.getEstado());
     }
 
     @Test
-    public void evaluarPosturaDiariaLohmannBrownUsaCurvaPropia() throws SQLException {
+    public void evaluarPosturaDiariaLohmannBrownUsaIdealFijo() throws SQLException {
         Lote lote = new Lote(21, LocalDate.of(2025, 7, 1), 100, 100, "LOHMANN_BROWN");
         loteDAOStub.agregarLote(1, lote);
         LocalDate fecha = LocalDate.of(2026, 1, 6);
@@ -560,22 +569,22 @@ public class ProduccionServiceTest {
 
         assertEquals(27, evaluacion.getSemanasDeVida());
         assertEquals(80.0, evaluacion.getPosturaReal(), 0.0001);
-        assertEquals(95.0, evaluacion.getPosturaIdeal(), 0.0001);
-        assertEquals(-15.0, evaluacion.getDiferencia(), 0.0001);
-        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion.getEstado());
+        assertEquals(92.0, evaluacion.getPosturaIdeal(), 0.0001);
+        assertEquals(-12.0, evaluacion.getDiferencia(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.ALERTA, evaluacion.getEstado());
     }
 
     @Test
-    public void obtenerPosturaIdealPorSemanaDistingueRaza() {
+    public void obtenerPosturaIdealPorSemanaDevuelveIdealFijoSinImportarRaza() {
         BigDecimal idealRhode = produccionService.obtenerPosturaIdealPorSemana(27, "RHODE_ISLAND_RED");
         BigDecimal idealLohmann = produccionService.obtenerPosturaIdealPorSemana(27, "LOHMANN_BROWN");
 
-        assertEquals(new BigDecimal("80.00"), idealRhode);
-        assertEquals(new BigDecimal("95.00"), idealLohmann);
+        assertEquals(new BigDecimal("92.00"), idealRhode);
+        assertEquals(new BigDecimal("92.00"), idealLohmann);
     }
 
     @Test
-    public void evaluarPosturaDiariaRhodeIslandSemanas18y19SinPosturaEsperada() throws SQLException {
+    public void evaluarPosturaDiariaRhodeIslandSemanas18y19UsanIdealFijo() throws SQLException {
         Lote lote = new Lote(30, LocalDate.of(2026, 1, 1), 100, 100, "RHODE_ISLAND_RED");
         loteDAOStub.agregarLote(1, lote);
         LocalDate fechaSemana18 = LocalDate.of(2026, 5, 7);
@@ -587,11 +596,11 @@ public class ProduccionServiceTest {
         EvaluacionPostura evaluacion19 = produccionService.evaluarPosturaDiaria(1, 30, fechaSemana19);
 
         assertEquals(18, evaluacion18.getSemanasDeVida());
-        assertEquals(0.0, evaluacion18.getPosturaIdeal(), 0.0001);
-        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion18.getEstado());
+        assertEquals(92.0, evaluacion18.getPosturaIdeal(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion18.getEstado());
         assertEquals(19, evaluacion19.getSemanasDeVida());
-        assertEquals(0.0, evaluacion19.getPosturaIdeal(), 0.0001);
-        assertEquals(EvaluacionPostura.EstadoPostura.SIN_POSTURA_ESPERADA, evaluacion19.getEstado());
+        assertEquals(92.0, evaluacion19.getPosturaIdeal(), 0.0001);
+        assertEquals(EvaluacionPostura.EstadoPostura.CRITICO, evaluacion19.getEstado());
     }
 
     @Test
@@ -604,7 +613,7 @@ public class ProduccionServiceTest {
         assertNull(primero.getFechaProduccion());
         assertNull(primero.getPosturaReal());
         assertNull(primero.getDiferencia());
-        assertEquals(0.0, primero.getPosturaIdeal(), 0.0001);
+        assertEquals(92.0, primero.getPosturaIdeal(), 0.0001);
         assertEquals("SIN_DATOS_REALES", primero.getEstado());
         assertTrue(curva.get(curva.size() - 1).getSemanaVida() <= 100);
 
@@ -612,9 +621,9 @@ public class ProduccionServiceTest {
         for (int i = 0; i < curva.size(); i++) {
             PuntoCurvaPosturaDTO punto = curva.get(i);
             assertNull(punto.getPosturaReal());
+            assertEquals(92.0, punto.getPosturaIdeal(), 0.0001);
             assertEquals("SIN_DATOS_REALES", punto.getEstado());
             if (punto.getSemanaVida() == 27) {
-                assertEquals(95.0, punto.getPosturaIdeal(), 0.0001);
                 encontroSemana27 = true;
             }
         }
@@ -635,16 +644,16 @@ public class ProduccionServiceTest {
         assertEquals(LocalDate.of(2026, 8, 1), primero.getFechaProduccion());
         assertEquals(30, primero.getSemanaVida().intValue());
         assertEquals(80.0, primero.getPosturaReal(), 0.0001);
-        assertEquals(80.0, primero.getPosturaIdeal(), 0.0001);
-        assertEquals(0.0, primero.getDiferencia(), 0.0001);
-        assertEquals("OPTIMO", primero.getEstado());
+        assertEquals(92.0, primero.getPosturaIdeal(), 0.0001);
+        assertEquals(-12.0, primero.getDiferencia(), 0.0001);
+        assertEquals("ALERTA", primero.getEstado());
 
         PuntoCurvaPosturaDTO segundo = curva.get(1);
         assertEquals(LocalDate.of(2026, 8, 15), segundo.getFechaProduccion());
         assertEquals(32, segundo.getSemanaVida().intValue());
         assertEquals(60.0, segundo.getPosturaReal(), 0.0001);
-        assertEquals(80.0, segundo.getPosturaIdeal(), 0.0001);
-        assertEquals(-20.0, segundo.getDiferencia(), 0.0001);
+        assertEquals(92.0, segundo.getPosturaIdeal(), 0.0001);
+        assertEquals(-32.0, segundo.getDiferencia(), 0.0001);
         assertEquals("CRITICO", segundo.getEstado());
     }
 
@@ -663,7 +672,7 @@ public class ProduccionServiceTest {
         assertEquals(30, punto.getSemanaVida().intValue());
         assertNull(punto.getPosturaReal());
         assertNull(punto.getDiferencia());
-        assertEquals(80.0, punto.getPosturaIdeal(), 0.0001);
+        assertEquals(92.0, punto.getPosturaIdeal(), 0.0001);
         assertEquals("SIN_GALLINAS_ACTIVAS", punto.getEstado());
     }
 
@@ -695,12 +704,12 @@ public class ProduccionServiceTest {
                 nroLote,
                 new BigDecimal(cantidadMaples),
                 cantidadHuevos,
-                new BigDecimal("0.50"),
-                new BigDecimal("0.50"),
-                new BigDecimal("0.50"),
-                new BigDecimal("0.50"),
-                new BigDecimal("0.50"),
-                new BigDecimal("0.50")
+                0,
+                0,
+                cantidadHuevos,
+                0,
+                0,
+                0
         );
     }
 }

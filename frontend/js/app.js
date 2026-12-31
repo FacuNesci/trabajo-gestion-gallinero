@@ -10,9 +10,11 @@
         "cantidadMaples", "precioPorBolsa", "monto", "precioPorMaple",
         "totalIngresos", "totalMaples", "precioAlimentos", "totalGastado",
         "cantMaples", "promedioHuevos", "ingresoTotal", "totalAlimento",
-        "totalGastosGenerales", "balanceNeto", "totalIngresosVentas",
-        "totalEgresosAlimento", "totalEgresos"
+        "totalGastosGenerales", "totalVacunacion", "balanceNeto", "totalIngresosVentas",
+        "totalEgresosAlimento", "totalEgresosVacunacion", "totalEgresos"
     ]);
+
+    const POSTURA_IDEAL = 92;
 
     const RAZAS = [
         { valor: "RHODE_ISLAND_RED", etiqueta: "Rhode Island Red" },
@@ -24,6 +26,24 @@
     ].map(function (tipo) {
         return { valor: tipo, etiqueta: tipo.charAt(0).toUpperCase() + tipo.slice(1) };
     });
+
+    const ESTADOS_PEDIDO = [
+        { valor: "PENDIENTE", etiqueta: "Entrega pendiente" },
+        { valor: "ENTREGADO", etiqueta: "Entregado" },
+        { valor: "VENDIDO", etiqueta: "Vendido" }
+    ];
+
+    const ESTILOS_ESTADO_PEDIDO = {
+        PENDIENTE: "pendiente",
+        ENTREGADO: "entregado",
+        VENDIDO: "vendido"
+    };
+
+    const ETIQUETAS_ESTADO_PEDIDO = {
+        PENDIENTE: "Entrega pendiente",
+        ENTREGADO: "Entregado",
+        VENDIDO: "Vendido"
+    };
 
     let mensajeSesionPendiente = "";
     let graficoPosturaActivo = null;
@@ -98,31 +118,33 @@
         },
         produccion: {
             titulo: "Producción diaria",
-            descripcion: "Cargá los huevos recolectados por lote y su clasificación en maples.",
+            descripcion: "Cargá los huevos recolectados por tamaño y lote; los maples se calculan automáticamente.",
             ruta: "/api/produccion",
-            ayuda: "El total de maples se calcula automáticamente (huevos ÷ 30). La suma por tamaño no puede superar ese total.",
+            ayuda: "Ingresá los huevos por cada tamaño. El total y la cantidad de maples (total ÷ 30) se calculan automáticamente; los tamaños vacíos cuentan como 0.",
+            calcular: actualizarCalculoProduccion,
             campos: [
                 { nombre: "fechaProduccion", etiqueta: "Fecha de producción", tipo: "date", requerido: true, max: fechaHoy(), valorPorDefecto: fechaHoy() },
                 { nombre: "nroLote", etiqueta: "Número de lote", tipo: "number", requerido: true, min: "1", paso: "1" },
-                { nombre: "cantidadHuevos", etiqueta: "Cantidad de huevos", tipo: "number", requerido: true, min: "1", paso: "1" },
-                { nombre: "maplesJumbo", etiqueta: "Maples jumbo", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" },
-                { nombre: "maplesExtra", etiqueta: "Maples extra", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" },
-                { nombre: "maplesGrande", etiqueta: "Maples grande", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" },
-                { nombre: "maplesMediano", etiqueta: "Maples mediano", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" },
-                { nombre: "maplesMedianito", etiqueta: "Maples medianito", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" },
-                { nombre: "maplesPrepostura", etiqueta: "Maples prepostura", tipo: "number", min: "0", paso: "1", valorPorDefecto: "0" }
+                { nombre: "huevosJumbo", etiqueta: "Huevos jumbo", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosExtra", etiqueta: "Huevos extra", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosGrande", etiqueta: "Huevos grande", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosMediano", etiqueta: "Huevos mediano", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosMedianito", etiqueta: "Huevos medianito", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosPrepostura", etiqueta: "Huevos prepostura", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "cantidadHuevos", etiqueta: "Total de huevos", tipo: "number", soloLectura: true, valorPorDefecto: "0" },
+                { nombre: "cantidadMaples", etiqueta: "Cantidad de maples (÷ 30)", tipo: "number", soloLectura: true, valorPorDefecto: "0" }
             ],
             columnas: [
                 crearColumna("fechaProduccion", "Fecha"),
                 crearColumna("nroLote", "Lote"),
                 crearColumna("cantidadHuevos", "Huevos"),
                 crearColumna("cantidadMaples", "Maples"),
-                crearColumna("maplesJumbo", "Jumbo"),
-                crearColumna("maplesExtra", "Extra"),
-                crearColumna("maplesGrande", "Grande"),
-                crearColumna("maplesMediano", "Mediano"),
-                crearColumna("maplesMedianito", "Medianito"),
-                crearColumna("maplesPrepostura", "Prepostura")
+                crearColumna("huevosJumbo", "Jumbo"),
+                crearColumna("huevosExtra", "Extra"),
+                crearColumna("huevosGrande", "Grande"),
+                crearColumna("huevosMediano", "Mediano"),
+                crearColumna("huevosMedianito", "Medianito"),
+                crearColumna("huevosPrepostura", "Prepostura")
             ]
         },
         bajas: {
@@ -145,13 +167,14 @@
         },
         vacunaciones: {
             titulo: "Vacunaciones",
-            descripcion: "Llevá el registro de vacunas aplicadas y próximos refuerzos por lote.",
+            descripcion: "Llevá el registro de vacunas aplicadas, costos y próximos refuerzos por lote.",
             ruta: "/api/vacunacion",
             campos: [
                 { nombre: "nroLote", etiqueta: "Número de lote", tipo: "number", requerido: true, min: "1", paso: "1" },
                 { nombre: "fechaVacunacion", etiqueta: "Fecha de vacunación", tipo: "date", requerido: true, max: fechaHoy(), valorPorDefecto: fechaHoy() },
                 { nombre: "tipoVacuna", etiqueta: "Tipo de vacuna", tipo: "text", requerido: true, placeholder: "Ej.: Newcastle" },
                 { nombre: "dosisOVia", etiqueta: "Dosis o vía (opcional)", tipo: "text", opcional: true, placeholder: "Ej.: 0,5 ml / subcutánea" },
+                { nombre: "monto", etiqueta: "Monto / Costo ($)", tipo: "number", min: "0", paso: "0.01", valorPorDefecto: "0", ayuda: "Si no tuvo costo, dejá 0." },
                 { nombre: "proximaFecha", etiqueta: "Próximo refuerzo (opcional)", tipo: "date", opcional: true },
                 { nombre: "observaciones", etiqueta: "Observaciones (opcionales)", tipo: "text", opcional: true }
             ],
@@ -161,6 +184,7 @@
                 crearColumna("fechaVacunacion", "Fecha"),
                 crearColumna("tipoVacuna", "Vacuna"),
                 crearColumna("dosisOVia", "Dosis / vía"),
+                crearColumna("monto", "Monto / Costo"),
                 crearColumna("proximaFecha", "Próximo refuerzo"),
                 crearColumna("observaciones", "Observaciones")
             ]
@@ -187,7 +211,7 @@
         },
         pedidos: {
             titulo: "Pedidos",
-            descripcion: "Gestioná los pedidos de maples y marcá los pendientes como vendidos.",
+            descripcion: "Gestioná los pedidos de maples y actualizá su estado de entrega y venta.",
             ruta: "/api/pedidos",
             campos: [
                 { nombre: "fechaPedido", etiqueta: "Fecha del pedido", tipo: "date", requerido: true, max: fechaHoy(), valorPorDefecto: fechaHoy() },
@@ -195,7 +219,7 @@
                 { nombre: "tipoMaplePedido", etiqueta: "Tipo de maple", tipo: "select", requerido: true, opciones: TIPOS_MAPLE },
                 { nombre: "precioPorMaple", etiqueta: "Precio por maple", tipo: "number", requerido: true, min: "0", paso: "0.01" },
                 { nombre: "cliente", etiqueta: "Cliente (opcional)", tipo: "text", opcional: true },
-                { nombre: "vendido", etiqueta: "Ya fue vendido", tipo: "checkbox" }
+                { nombre: "estado", etiqueta: "Estado", tipo: "select", requerido: true, opciones: ESTADOS_PEDIDO, valorPorDefecto: "PENDIENTE" }
             ],
             columnas: [
                 crearColumna("idPedido", "ID"),
@@ -204,7 +228,7 @@
                 crearColumna("tipoMaplePedido", "Tipo de maple"),
                 crearColumna("cantidadMaples", "Maples"),
                 crearColumna("precioPorMaple", "Precio / maple"),
-                crearColumna("vendido", "Estado", "estadoVendido")
+                crearColumna("estado", "Estado", "estadoPedido")
             ],
             conAcciones: true
         },
@@ -231,7 +255,7 @@
             titulo: "Gallinero y Producción",
             tarjetas: [
                 { clave: "lotes", numero: "01", titulo: "Lotes", descripcion: "Camadas, razas y población activa de cada grupo." },
-                { clave: "produccion", numero: "02", titulo: "Producción diaria", descripcion: "Huevos recolectados y clasificación de maples por tamaño." },
+                { clave: "produccion", numero: "02", titulo: "Producción diaria", descripcion: "Huevos recolectados y clasificación por tamaño." },
                 { clave: "bajas", numero: "03", titulo: "Bajas de gallinas", descripcion: "Bajas registradas y descuento automático de población." },
                 { clave: "vacunaciones", numero: "04", titulo: "Vacunaciones", descripcion: "Vacunas aplicadas, dosis y próximos refuerzos." },
                 { clave: "comprasAlimento", numero: "05", titulo: "Compras de alimento", descripcion: "Bolsas compradas, proveedores y precios." }
@@ -321,13 +345,14 @@
         },
         {
             titulo: "Balance mensual",
-            descripcion: "Ingresos menos alimento y gastos generales por mes.",
+            descripcion: "Ingresos menos alimento, gastos generales y vacunación por mes.",
             ruta: "/api/reportes/balance-mensual",
             columnas: [
                 columnaPeriodo(),
                 crearColumna("totalIngresos", "Ingresos"),
                 crearColumna("totalAlimento", "Alimento"),
                 crearColumna("totalGastosGenerales", "Gastos generales"),
+                crearColumna("totalVacunacion", "Vacunación"),
                 crearColumna("balanceNeto", "Balance neto")
             ]
         }
@@ -337,6 +362,7 @@
         { clave: "totalIngresosVentas", etiqueta: "Ingresos por ventas" },
         { clave: "totalEgresosAlimento", etiqueta: "Egresos de alimento", detalle: "totalKilogramosAlimento" },
         { clave: "totalGastosGenerales", etiqueta: "Gastos generales" },
+        { clave: "totalEgresosVacunacion", etiqueta: "Egresos de vacunación" },
         { clave: "totalEgresos", etiqueta: "Egresos totales", destacado: true },
         { clave: "balanceNeto", etiqueta: "Balance neto", signoNegativo: true }
     ];
@@ -408,10 +434,13 @@
                 columnas.forEach(function (columna) {
                     const celda = crearElemento("td");
                     const valor = columna.obtener ? columna.obtener(fila) : fila[columna.clave];
-                    if (columna.tipo === "estadoVendido") {
+                    if (columna.tipo === "estadoPedido") {
+                        const estado = fila.estado || "PENDIENTE";
+                        const estilo = ESTILOS_ESTADO_PEDIDO[estado] || "pendiente";
+                        const etiqueta = ETIQUETAS_ESTADO_PEDIDO[estado] || estado;
                         celda.appendChild(crearElemento("span", {
-                            clase: "badge " + (fila.vendido ? "vendido" : "pendiente"),
-                            texto: fila.vendido ? "Vendido" : "Pendiente"
+                            clase: "badge " + estilo,
+                            texto: etiqueta
                         }));
                     } else {
                         celda.textContent = formatearValor(columna.clave, valor);
@@ -538,6 +567,40 @@
         });
     }
 
+    function obtenerCantidadHuevos(control) {
+        if (!control) {
+            return 0;
+        }
+        const valor = String(control.value || "").trim();
+        if (!valor) {
+            return 0;
+        }
+        const numero = Number(valor);
+        if (!Number.isFinite(numero) || numero < 0) {
+            return 0;
+        }
+        return Math.trunc(numero);
+    }
+
+    function actualizarCalculoProduccion(formulario) {
+        const nombres = [
+            "huevosJumbo", "huevosExtra", "huevosGrande",
+            "huevosMediano", "huevosMedianito", "huevosPrepostura"
+        ];
+        let totalHuevos = 0;
+        nombres.forEach(function (nombre) {
+            totalHuevos += obtenerCantidadHuevos(formulario.elements[nombre]);
+        });
+        const total = formulario.elements["cantidadHuevos"];
+        const maples = formulario.elements["cantidadMaples"];
+        if (total) {
+            total.value = String(totalHuevos);
+        }
+        if (maples) {
+            maples.value = (totalHuevos / 30).toFixed(2);
+        }
+    }
+
     function crearCampo(campo) {
         const id = "campo-" + campo.nombre;
         if (campo.tipo === "checkbox") {
@@ -547,7 +610,9 @@
             ]);
         }
 
-        const contenedor = crearElemento("div", { clase: "campo" });
+        const contenedor = crearElemento("div", {
+            clase: campo.soloLectura === true ? "campo campo-calculado" : "campo"
+        });
         contenedor.appendChild(crearElemento("label", { for: id, texto: campo.etiqueta }));
 
         let control;
@@ -561,7 +626,8 @@
             campo.opciones.forEach(function (opcion) {
                 control.appendChild(crearElemento("option", {
                     value: opcion.valor,
-                    texto: opcion.etiqueta
+                    texto: opcion.etiqueta,
+                    selected: opcion.valor === campo.valorPorDefecto
                 }));
             });
         } else {
@@ -574,7 +640,9 @@
                 max: campo.max,
                 step: campo.paso,
                 placeholder: campo.placeholder,
-                value: campo.valorPorDefecto
+                value: campo.valorPorDefecto,
+                readonly: campo.soloLectura === true,
+                tabindex: campo.soloLectura === true ? "-1" : null
             });
         }
         contenedor.appendChild(control);
@@ -607,6 +675,13 @@
         }));
         formulario.appendChild(pie);
 
+        if (typeof modulo.calcular === "function") {
+            formulario.addEventListener("input", function () {
+                modulo.calcular(formulario);
+            });
+            modulo.calcular(formulario);
+        }
+
         formulario.addEventListener("submit", function (evento) {
             evento.preventDefault();
             enviarFormulario(modulo, clave, formulario, pie.firstChild);
@@ -617,6 +692,9 @@
     function obtenerCuerpo(formulario, campos) {
         const cuerpo = {};
         campos.forEach(function (campo) {
+            if (campo.soloLectura === true) {
+                return;
+            }
             const control = formulario.elements[campo.nombre];
             if (campo.tipo === "checkbox") {
                 cuerpo[campo.nombre] = Boolean(control.checked);
@@ -643,6 +721,9 @@
         try {
             await global.API.post(modulo.ruta, obtenerCuerpo(formulario, modulo.campos));
             formulario.reset();
+            if (typeof modulo.calcular === "function") {
+                modulo.calcular(formulario);
+            }
             mostrarMensajeModulo("Registro guardado correctamente.", "exito");
             await cargarDatosModulo(clave);
         } catch (error) {
@@ -654,25 +735,33 @@
 
     function crearAccionPedido(pedido) {
         const celda = crearElemento("td");
-        if (pedido.vendido) {
+        if (pedido.estado === "VENDIDO") {
             celda.appendChild(crearElemento("span", {
                 clase: "badge vendido",
                 texto: "Completado"
             }));
             return celda;
         }
+        let textoBoton = "Marcar como entregado";
+        let estadoSiguiente = "ENTREGADO";
+        let mensaje = "Pedido #" + pedido.idPedido + " marcado como entregado.";
+        if (pedido.estado === "ENTREGADO") {
+            textoBoton = "Marcar como vendido";
+            estadoSiguiente = "VENDIDO";
+            mensaje = "Pedido #" + pedido.idPedido + " marcado como vendido.";
+        }
         const boton = crearElemento("button", {
             type: "button",
             clase: "boton pequeño exito",
-            texto: "Marcar como vendido"
+            texto: textoBoton
         });
         boton.addEventListener("click", async function () {
             boton.disabled = true;
             try {
                 await global.API.patch("/api/pedidos/" + encodeURIComponent(pedido.idPedido), {
-                    vendido: true
+                    estado: estadoSiguiente
                 });
-                mostrarMensajeModulo("Pedido #" + pedido.idPedido + " marcado como vendido.", "exito");
+                mostrarMensajeModulo(mensaje, "exito");
                 await cargarDatosModulo("pedidos");
             } catch (error) {
                 mostrarMensajeModulo(error.message, "error");
@@ -892,7 +981,7 @@
                 datosReales.push(punto.posturaReal);
                 tieneReales = true;
             }
-            datosIdeales.push(punto.posturaIdeal);
+            datosIdeales.push(POSTURA_IDEAL);
         });
 
         estado.puntos = puntos;
@@ -928,7 +1017,7 @@
                         spanGaps: true
                     },
                     {
-                        label: "Postura ideal",
+                        label: "Ideal (92%)",
                         data: datosIdeales,
                         borderColor: "#6b7f8f",
                         backgroundColor: "rgba(107, 127, 143, 0.08)",
@@ -978,7 +1067,7 @@
                                     }
                                     return "Postura real: " + formatearPorcentaje(item.raw);
                                 }
-                                return "Postura ideal: " + formatearPorcentaje(item.raw);
+                                return "Ideal (92%): " + formatearPorcentaje(item.raw);
                             },
                             afterBody: function (items) {
                                 if (!items || items.length === 0) {
@@ -1170,7 +1259,7 @@
             crearElemento("h2", { texto: "Curva de postura por lote" }),
             crearElemento("p", {
                 clase: "reporte-descripcion",
-                texto: "Compará la postura real del lote contra la curva ideal de su raza."
+                texto: "Compará la postura real del lote contra la referencia ideal fija de 92%."
             })
         ]);
         cabecera.appendChild(titulo);

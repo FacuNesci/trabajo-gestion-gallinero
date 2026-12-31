@@ -6,9 +6,11 @@ import com.gallinero.dto.PedidoUpdateDTO;
 import com.gallinero.model.CompraAlimento;
 import com.gallinero.model.GastoGeneral;
 import com.gallinero.model.Pedido;
+import com.gallinero.model.Vacunacion;
 import com.gallinero.repository.CompraAlimentoDAO;
 import com.gallinero.repository.GastoGeneralDAO;
 import com.gallinero.repository.PedidoDAO;
+import com.gallinero.repository.VacunacionDAO;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -23,12 +25,14 @@ import java.util.Set;
  * del establecimiento avícola.
  * <p>
  * Coordina las validaciones y operaciones sobre compras de alimento balanceado,
- * gastos generales operativos y pedidos/ventas de maples de huevos, además de
- * calcular métricas consolidadas de ingresos, egresos, volumen de alimento y balance neto.
+ * gastos generales operativos, vacunaciones y pedidos/ventas de maples de huevos,
+ * además de calcular métricas consolidadas de ingresos, egresos, volumen de alimento
+ * y balance neto.
  * </p>
  *
  * @see CompraAlimentoDAO
  * @see GastoGeneralDAO
+ * @see VacunacionDAO
  * @see PedidoDAO
  */
 public class FinanzasService {
@@ -37,8 +41,13 @@ public class FinanzasService {
             "prepostura", "medianito", "mediano", "grande", "extra", "jumbo"
     );
 
+    private static final Set<String> ESTADOS_PEDIDO_VALIDOS = Set.of(
+            Pedido.ESTADO_PENDIENTE, Pedido.ESTADO_ENTREGADO, Pedido.ESTADO_VENDIDO
+    );
+
     private final CompraAlimentoDAO compraAlimentoDAO;
     private final GastoGeneralDAO gastoGeneralDAO;
+    private final VacunacionDAO vacunacionDAO;
     private final PedidoDAO pedidoDAO;
 
     /**
@@ -46,12 +55,15 @@ public class FinanzasService {
      *
      * @param compraAlimentoDAO DAO para la persistencia de compras de alimento.
      * @param gastoGeneralDAO   DAO para la persistencia de gastos generales.
+     * @param vacunacionDAO     DAO para la consulta de vacunaciones y sus costos.
      * @param pedidoDAO         DAO para la persistencia de pedidos y ventas.
      * @throws NullPointerException Si alguno de los DAOs proporcionados es {@code null}.
      */
-    public FinanzasService(CompraAlimentoDAO compraAlimentoDAO, GastoGeneralDAO gastoGeneralDAO, PedidoDAO pedidoDAO){
+    public FinanzasService(CompraAlimentoDAO compraAlimentoDAO, GastoGeneralDAO gastoGeneralDAO,
+                           VacunacionDAO vacunacionDAO, PedidoDAO pedidoDAO){
         this.compraAlimentoDAO = Objects.requireNonNull(compraAlimentoDAO, "compraAlimentoDAO no puede ser nulo");
         this.gastoGeneralDAO = Objects.requireNonNull(gastoGeneralDAO, "gastoGeneralDAO no puede ser nulo");
+        this.vacunacionDAO = Objects.requireNonNull(vacunacionDAO, "vacunacionDAO no puede ser nulo");
         this.pedidoDAO = Objects.requireNonNull(pedidoDAO, "pedidoDAO no puede ser nulo");
     }
 
@@ -302,6 +314,13 @@ public class FinanzasService {
             throw new IllegalArgumentException("Tipo de maple inválido. Valores permitidos: prepostura, medianito, mediano, grande, extra, jumbo");
         }
 
+        String estado = pedido.getEstado();
+        if (estado == null || estado.trim().isEmpty()) {
+            pedido.setEstado(Pedido.ESTADO_PENDIENTE);
+        } else {
+            pedido.setEstado(normalizarEstado(estado));
+        }
+
         pedido.setTipoMaplePedido(pedido.getTipoMaplePedido().toLowerCase());
         pedidoDAO.insertarPedido(idUsuario, pedido);
     }
@@ -345,8 +364,11 @@ public class FinanzasService {
         if (dto.getCliente() != null) {
             pedido.setCliente(dto.getCliente().trim());
         }
-        if (dto.getVendido() != null) {
-            pedido.setVendido(dto.getVendido());
+        if (dto.getEstado() != null) {
+            if (dto.getEstado().trim().isEmpty()) {
+                throw new IllegalArgumentException("El estado del pedido no puede ser vacío");
+            }
+            pedido.setEstado(normalizarEstado(dto.getEstado()));
         }
 
         if (pedido.getFechaPedido() == null) {
@@ -388,11 +410,11 @@ public class FinanzasService {
         }
 
         Pedido pedido = optionalPedido.get();
-        if (pedido.isVendido()) {
+        if (Pedido.ESTADO_VENDIDO.equals(pedido.getEstado())) {
             throw new IllegalStateException("El pedido con ID " + idPedido + " ya se encuentra marcado como vendido");
         }
 
-        boolean actualizado = pedidoDAO.marcarComoVendido(idUsuario, idPedido);
+        boolean actualizado = pedidoDAO.actualizarEstado(idUsuario, idPedido, Pedido.ESTADO_VENDIDO);
         if (!actualizado) {
             throw new IllegalStateException("No se pudo confirmar la venta del pedido con ID: " + idPedido);
         }
@@ -410,25 +432,25 @@ public class FinanzasService {
     }
 
     /**
-     * Obtiene los pedidos que aún se encuentran pendientes de entrega/cobro.
+     * Obtiene los pedidos que aún se encuentran pendientes de entrega.
      *
      * @param idUsuario Identificador del usuario propietario de los pedidos.
-     * @return Lista de {@link Pedido} con {@code vendido == false}.
+     * @return Lista de {@link Pedido} con estado {@code PENDIENTE}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
     public List<Pedido> listarPedidosPendientes(int idUsuario) throws SQLException {
-        return pedidoDAO.listarPorEstado(idUsuario, false);
+        return pedidoDAO.listarPorEstado(idUsuario, Pedido.ESTADO_PENDIENTE);
     }
 
     /**
      * Obtiene los pedidos que ya fueron concretados y cobrados.
      *
      * @param idUsuario Identificador del usuario propietario de los pedidos.
-     * @return Lista de {@link Pedido} con {@code vendido == true}.
+     * @return Lista de {@link Pedido} con estado {@code VENDIDO}.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
     public List<Pedido> listarPedidosVendidos(int idUsuario) throws SQLException {
-        return pedidoDAO.listarPorEstado(idUsuario, true);
+        return pedidoDAO.listarPorEstado(idUsuario, Pedido.ESTADO_VENDIDO);
     }
 
     /**
@@ -571,7 +593,51 @@ public class FinanzasService {
     }
 
     /**
-     * Calcula los egresos totales históricos del establecimiento (alimento + gastos generales).
+     * Calcula el gasto total histórico acumulado en vacunaciones aplicadas.
+     *
+     * @param idUsuario Identificador del usuario propietario de las vacunaciones.
+     * @return Importe total gastado en vacunaciones.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    public BigDecimal calcularTotalEgresosVacunacion(int idUsuario) throws SQLException {
+        List<Vacunacion> vacunaciones = vacunacionDAO.listarTodas(idUsuario);
+        return sumarMontoVacunaciones(vacunaciones);
+    }
+
+    /**
+     * Calcula el gasto acumulado en vacunaciones aplicadas dentro de un período.
+     *
+     * @param idUsuario Identificador del usuario propietario de las vacunaciones.
+     * @param desde Fecha inicial del período (inclusive).
+     * @param hasta Fecha final del período (inclusive).
+     * @return Importe gastado en vacunaciones durante el período.
+     * @throws IllegalArgumentException Si el rango de fechas es inválido.
+     * @throws SQLException             Si ocurre un error al consultar la base de datos.
+     */
+    public BigDecimal calcularEgresosVacunacionPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
+        validarRangoFechas(desde, hasta);
+        List<Vacunacion> vacunaciones = vacunacionDAO.listarPorRangoFechas(idUsuario, desde, hasta);
+        return sumarMontoVacunaciones(vacunaciones);
+    }
+
+    /**
+     * Suma los montos de una lista de vacunaciones, tratando los montos nulos como cero.
+     *
+     * @param vacunaciones Vacunaciones a sumar.
+     * @return Suma de los montos.
+     */
+    private BigDecimal sumarMontoVacunaciones(List<Vacunacion> vacunaciones) {
+        BigDecimal monto = BigDecimal.ZERO;
+        for (Vacunacion vacunacion : vacunaciones) {
+            if (vacunacion.getMonto() != null) {
+                monto = monto.add(vacunacion.getMonto());
+            }
+        }
+        return monto;
+    }
+
+    /**
+     * Calcula los egresos totales históricos del establecimiento (alimento + gastos generales + vacunación).
      *
      * @param idUsuario Identificador del usuario propietario de los egresos.
      * @return Suma total de egresos históricos.
@@ -580,11 +646,12 @@ public class FinanzasService {
     public BigDecimal calcularTotalEgresos(int idUsuario) throws SQLException {
         BigDecimal gastosAlimentos = calcularTotalEgresosAlimento(idUsuario);
         BigDecimal gastosGenerales = calcularTotalGastosGenerales(idUsuario);
-        return gastosAlimentos.add(gastosGenerales);
+        BigDecimal gastosVacunacion = calcularTotalEgresosVacunacion(idUsuario);
+        return gastosAlimentos.add(gastosGenerales).add(gastosVacunacion);
     }
 
     /**
-     * Calcula los egresos del establecimiento (alimento + gastos generales) dentro de un período.
+     * Calcula los egresos del establecimiento (alimento + gastos generales + vacunación) dentro de un período.
      *
      * @param idUsuario Identificador del usuario propietario de los egresos.
      * @param desde Fecha inicial del período (inclusive).
@@ -596,12 +663,13 @@ public class FinanzasService {
     public BigDecimal calcularEgresosPorRango(int idUsuario, LocalDate desde, LocalDate hasta) throws SQLException {
         BigDecimal gastosAlimentos = calcularEgresosAlimentoPorRango(idUsuario, desde, hasta);
         BigDecimal gastosGenerales = calcularGastosGeneralesPorRango(idUsuario, desde, hasta);
-        return gastosAlimentos.add(gastosGenerales);
+        BigDecimal gastosVacunacion = calcularEgresosVacunacionPorRango(idUsuario, desde, hasta);
+        return gastosAlimentos.add(gastosGenerales).add(gastosVacunacion);
     }
 
     /**
-     * Calcula los ingresos reales históricos por ventas de maples concretadas ({@code vendido == true}).
-     * Los pedidos pendientes no se contabilizan como ingreso efectivo.
+     * Calcula los ingresos reales históricos por ventas de maples concretadas ({@code estado == VENDIDO}).
+     * Los pedidos pendientes o entregados no se contabilizan como ingreso efectivo.
      *
      * @param idUsuario Identificador del usuario propietario de las ventas.
      * @return Importe total ingresado por pedidos vendidos.
@@ -612,7 +680,7 @@ public class FinanzasService {
         BigDecimal monto = BigDecimal.ZERO;
 
         for (Pedido pedido : pedidos) {
-            if (pedido.isVendido()) {
+            if (Pedido.ESTADO_VENDIDO.equals(pedido.getEstado())) {
                 monto = monto.add(pedido.calcularTotal());
             }
         }
@@ -620,8 +688,8 @@ public class FinanzasService {
     }
 
     /**
-     * Calcula los ingresos reales por ventas de maples concretadas ({@code vendido == true})
-     * dentro de un período. Los pedidos pendientes no se contabilizan como ingreso efectivo.
+     * Calcula los ingresos reales por ventas de maples concretadas ({@code estado == VENDIDO})
+     * dentro de un período. Los pedidos pendientes o entregados no se contabilizan como ingreso efectivo.
      *
      * @param idUsuario Identificador del usuario propietario de las ventas.
      * @param desde Fecha inicial del período (inclusive).
@@ -636,7 +704,7 @@ public class FinanzasService {
         BigDecimal monto = BigDecimal.ZERO;
 
         for (Pedido pedido : pedidos) {
-            if (pedido.isVendido()) {
+            if (Pedido.ESTADO_VENDIDO.equals(pedido.getEstado())) {
                 monto = monto.add(pedido.calcularTotal());
             }
         }
@@ -670,6 +738,21 @@ public class FinanzasService {
         BigDecimal ingresos = calcularIngresosVentasPorRango(idUsuario, desde, hasta);
         BigDecimal egresos = calcularEgresosPorRango(idUsuario, desde, hasta);
         return ingresos.subtract(egresos);
+    }
+
+    /**
+     * Normaliza el estado de un pedido a mayúsculas y valida que pertenezca al dominio.
+     *
+     * @param estado Estado recibido.
+     * @return Estado normalizado.
+     * @throws IllegalArgumentException Si el estado no es uno de los permitidos.
+     */
+    private String normalizarEstado(String estado) {
+        String estadoNormalizado = estado.trim().toUpperCase();
+        if (!ESTADOS_PEDIDO_VALIDOS.contains(estadoNormalizado)) {
+            throw new IllegalArgumentException("Estado de pedido inválido. Valores permitidos: PENDIENTE, ENTREGADO, VENDIDO");
+        }
+        return estadoNormalizado;
     }
 
     /**

@@ -52,15 +52,14 @@ public interface PedidoDAO {
     List<Pedido> listarTodos(int idUsuario) throws SQLException;
 
     /**
-     * Lista los pedidos filtrando por su estado de venta/entrega.
+     * Lista los pedidos filtrando por su estado de entrega/venta.
      *
      * @param idUsuario Identificador del usuario propietario de los pedidos.
-     * @param vendido {@code true} para obtener pedidos ya vendidos/cobrados;
-     *                {@code false} para obtener pedidos pendientes.
+     * @param estado Estado del pedido: {@code PENDIENTE}, {@code ENTREGADO} o {@code VENDIDO}.
      * @return Lista de {@link Pedido} que coinciden con el estado indicado.
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
-    List<Pedido> listarPorEstado(int idUsuario, boolean vendido) throws SQLException;
+    List<Pedido> listarPorEstado(int idUsuario, String estado) throws SQLException;
 
     /**
      * Lista los pedidos cuya fecha pactada se encuentra dentro de un rango de fechas inclusivo.
@@ -74,12 +73,13 @@ public interface PedidoDAO {
     List<Pedido> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException;
 
     /**
-     * Actualiza el estado de un pedido marcándolo como vendido ({@code vendido = true}).
+     * Actualiza el estado de un pedido existente.
      *
      * @param idUsuario Identificador del usuario propietario del pedido.
      * @param idPedido Identificador único del pedido a actualizar.
+     * @param estado Nuevo estado del pedido: {@code PENDIENTE}, {@code ENTREGADO} o {@code VENDIDO}.
      * @return {@code true} si se actualizó el registro; {@code false} si no existía un pedido con ese ID.
      * @throws SQLException Si ocurre un error al actualizar la base de datos.
      */
-    boolean marcarComoVendido(int idUsuario, int idPedido) throws SQLException;
+    boolean actualizarEstado(int idUsuario, int idPedido, String estado) throws SQLException;
 }

@@ -230,70 +230,28 @@ public class ProduccionController implements HttpHandler {
             return;
         }
 
-        BigDecimal cantidadMaples;
-        if (dto.getCantidadMaples() != null) {
-            cantidadMaples = dto.getCantidadMaples();
-        } else {
-            cantidadMaples = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesJumbo;
-        if (dto.getMaplesJumbo() != null) {
-            maplesJumbo = dto.getMaplesJumbo();
-        } else {
-            maplesJumbo = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesExtra;
-        if (dto.getMaplesExtra() != null) {
-            maplesExtra = dto.getMaplesExtra();
-        } else {
-            maplesExtra = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesGrande;
-        if (dto.getMaplesGrande() != null) {
-            maplesGrande = dto.getMaplesGrande();
-        } else {
-            maplesGrande = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesMediano;
-        if (dto.getMaplesMediano() != null) {
-            maplesMediano = dto.getMaplesMediano();
-        } else {
-            maplesMediano = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesMedianito;
-        if (dto.getMaplesMedianito() != null) {
-            maplesMedianito = dto.getMaplesMedianito();
-        } else {
-            maplesMedianito = BigDecimal.ZERO;
-        }
-
-        BigDecimal maplesPrepostura;
-        if (dto.getMaplesPrepostura() != null) {
-            maplesPrepostura = dto.getMaplesPrepostura();
-        } else {
-            maplesPrepostura = BigDecimal.ZERO;
-        }
-
         Produccion nuevaProduccion = new Produccion(
                 dto.getFechaProduccion(),
                 dto.getNroLote(),
-                cantidadMaples,
-                dto.getCantidadHuevos(),
-                maplesJumbo,
-                maplesExtra,
-                maplesGrande,
-                maplesMediano,
-                maplesMedianito,
-                maplesPrepostura
+                BigDecimal.ZERO,
+                0,
+                obtenerHuevosPorTamano(dto.getHuevosJumbo()),
+                obtenerHuevosPorTamano(dto.getHuevosExtra()),
+                obtenerHuevosPorTamano(dto.getHuevosGrande()),
+                obtenerHuevosPorTamano(dto.getHuevosMediano()),
+                obtenerHuevosPorTamano(dto.getHuevosMedianito()),
+                obtenerHuevosPorTamano(dto.getHuevosPrepostura())
         );
 
         produccionService.registrarProduccion(idUsuario, nuevaProduccion);
         HttpUtils.enviarJson(exchange, 201, ProduccionResponseDTO.desdeEntidad(nuevaProduccion), gson);
+    }
+
+    private int obtenerHuevosPorTamano(Integer cantidad) {
+        if (cantidad == null) {
+            return 0;
+        }
+        return cantidad.intValue();
     }
 
     private Map<String, String> parsearQueryParams(String query) {

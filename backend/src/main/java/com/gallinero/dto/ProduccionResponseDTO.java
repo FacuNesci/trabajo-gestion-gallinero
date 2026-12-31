@@ -14,12 +14,12 @@ public class ProduccionResponseDTO {
     private int nroLote;
     private BigDecimal cantidadMaples;
     private int cantidadHuevos;
-    private BigDecimal maplesJumbo;
-    private BigDecimal maplesExtra;
-    private BigDecimal maplesGrande;
-    private BigDecimal maplesMediano;
-    private BigDecimal maplesMedianito;
-    private BigDecimal maplesPrepostura;
+    private int huevosJumbo;
+    private int huevosExtra;
+    private int huevosGrande;
+    private int huevosMediano;
+    private int huevosMedianito;
+    private int huevosPrepostura;
 
     /**
      * Constructor por defecto.
@@ -43,12 +43,12 @@ public class ProduccionResponseDTO {
         dto.setNroLote(produccion.getNroLote());
         dto.setCantidadMaples(produccion.getCantidadMaples());
         dto.setCantidadHuevos(produccion.getCantidadHuevos());
-        dto.setMaplesJumbo(produccion.getMaplesJumbo());
-        dto.setMaplesExtra(produccion.getMaplesExtra());
-        dto.setMaplesGrande(produccion.getMaplesGrande());
-        dto.setMaplesMediano(produccion.getMaplesMediano());
-        dto.setMaplesMedianito(produccion.getMaplesMedianito());
-        dto.setMaplesPrepostura(produccion.getMaplesPrepostura());
+        dto.setHuevosJumbo(produccion.getHuevosJumbo());
+        dto.setHuevosExtra(produccion.getHuevosExtra());
+        dto.setHuevosGrande(produccion.getHuevosGrande());
+        dto.setHuevosMediano(produccion.getHuevosMediano());
+        dto.setHuevosMedianito(produccion.getHuevosMedianito());
+        dto.setHuevosPrepostura(produccion.getHuevosPrepostura());
         return dto;
     }
 
@@ -84,51 +84,51 @@ public class ProduccionResponseDTO {
         this.cantidadHuevos = cantidadHuevos;
     }
 
-    public BigDecimal getMaplesJumbo() {
-        return maplesJumbo;
+    public int getHuevosJumbo() {
+        return huevosJumbo;
     }
 
-    public void setMaplesJumbo(BigDecimal maplesJumbo) {
-        this.maplesJumbo = maplesJumbo;
+    public void setHuevosJumbo(int huevosJumbo) {
+        this.huevosJumbo = huevosJumbo;
     }
 
-    public BigDecimal getMaplesExtra() {
-        return maplesExtra;
+    public int getHuevosExtra() {
+        return huevosExtra;
     }
 
-    public void setMaplesExtra(BigDecimal maplesExtra) {
-        this.maplesExtra = maplesExtra;
+    public void setHuevosExtra(int huevosExtra) {
+        this.huevosExtra = huevosExtra;
     }
 
-    public BigDecimal getMaplesGrande() {
-        return maplesGrande;
+    public int getHuevosGrande() {
+        return huevosGrande;
     }
 
-    public void setMaplesGrande(BigDecimal maplesGrande) {
-        this.maplesGrande = maplesGrande;
+    public void setHuevosGrande(int huevosGrande) {
+        this.huevosGrande = huevosGrande;
     }
 
-    public BigDecimal getMaplesMediano() {
-        return maplesMediano;
+    public int getHuevosMediano() {
+        return huevosMediano;
     }
 
-    public void setMaplesMediano(BigDecimal maplesMediano) {
-        this.maplesMediano = maplesMediano;
+    public void setHuevosMediano(int huevosMediano) {
+        this.huevosMediano = huevosMediano;
     }
 
-    public BigDecimal getMaplesMedianito() {
-        return maplesMedianito;
+    public int getHuevosMedianito() {
+        return huevosMedianito;
     }
 
-    public void setMaplesMedianito(BigDecimal maplesMedianito) {
-        this.maplesMedianito = maplesMedianito;
+    public void setHuevosMedianito(int huevosMedianito) {
+        this.huevosMedianito = huevosMedianito;
     }
 
-    public BigDecimal getMaplesPrepostura() {
-        return maplesPrepostura;
+    public int getHuevosPrepostura() {
+        return huevosPrepostura;
     }
 
-    public void setMaplesPrepostura(BigDecimal maplesPrepostura) {
-        this.maplesPrepostura = maplesPrepostura;
+    public void setHuevosPrepostura(int huevosPrepostura) {
+        this.huevosPrepostura = huevosPrepostura;
     }
 }

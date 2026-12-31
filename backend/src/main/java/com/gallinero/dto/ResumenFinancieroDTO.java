@@ -11,6 +11,7 @@ public class ResumenFinancieroDTO {
     private BigDecimal totalEgresosAlimento;
     private Integer totalKilogramosAlimento;
     private BigDecimal totalGastosGenerales;
+    private BigDecimal totalEgresosVacunacion;
     private BigDecimal totalEgresos;
     private BigDecimal balanceNeto;
 
@@ -27,16 +28,18 @@ public class ResumenFinancieroDTO {
      * @param totalEgresosAlimento    Total gastado en compras de alimento.
      * @param totalKilogramosAlimento Total de kilogramos de alimento comprados.
      * @param totalGastosGenerales    Total gastado en gastos generales.
-     * @param totalEgresos            Suma de egresos de alimento y gastos generales.
+     * @param totalEgresosVacunacion Total gastado en vacunaciones.
+     * @param totalEgresos            Suma de egresos de alimento, gastos generales y vacunación.
      * @param balanceNeto             Diferencia entre ingresos por ventas y egresos totales.
      */
     public ResumenFinancieroDTO(BigDecimal totalIngresosVentas, BigDecimal totalEgresosAlimento,
                                 Integer totalKilogramosAlimento, BigDecimal totalGastosGenerales,
-                                BigDecimal totalEgresos, BigDecimal balanceNeto) {
+                                BigDecimal totalEgresosVacunacion, BigDecimal totalEgresos, BigDecimal balanceNeto) {
         this.totalIngresosVentas = totalIngresosVentas;
         this.totalEgresosAlimento = totalEgresosAlimento;
         this.totalKilogramosAlimento = totalKilogramosAlimento;
         this.totalGastosGenerales = totalGastosGenerales;
+        this.totalEgresosVacunacion = totalEgresosVacunacion;
         this.totalEgresos = totalEgresos;
         this.balanceNeto = balanceNeto;
     }
@@ -71,6 +74,14 @@ public class ResumenFinancieroDTO {
 
     public void setTotalGastosGenerales(BigDecimal totalGastosGenerales) {
         this.totalGastosGenerales = totalGastosGenerales;
+    }
+
+    public BigDecimal getTotalEgresosVacunacion() {
+        return totalEgresosVacunacion;
+    }
+
+    public void setTotalEgresosVacunacion(BigDecimal totalEgresosVacunacion) {
+        this.totalEgresosVacunacion = totalEgresosVacunacion;
     }
 
     public BigDecimal getTotalEgresos() {

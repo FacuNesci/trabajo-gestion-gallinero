@@ -3,6 +3,7 @@ package com.gallinero.repository;
 import com.gallinero.config.DatabaseConfig;
 import com.gallinero.model.Vacunacion;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -32,7 +33,7 @@ import java.util.Optional;
 public class VacunacionDAOjdbc implements VacunacionDAO {
 
     private static final String COLUMNAS = "id_vacunacion, nro_lote, fecha_vacunacion, "
-            + "tipo_vacuna, dosis_o_via, proxima_fecha, observaciones";
+            + "tipo_vacuna, dosis_o_via, proxima_fecha, observaciones, monto";
 
     /**
      * {@inheritDoc}
@@ -45,8 +46,8 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
     @Override
     public void insertarVacunacion(int idUsuario, Vacunacion vacunacion) throws SQLException {
         String insert = "INSERT INTO gallinero.vacunacion "
-                + "(id_usuario, nro_lote, fecha_vacunacion, tipo_vacuna, dosis_o_via, proxima_fecha, observaciones) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + "(id_usuario, nro_lote, fecha_vacunacion, tipo_vacuna, dosis_o_via, proxima_fecha, observaciones, monto) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
@@ -64,6 +65,13 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
                 }
 
                 ps.setString(7, vacunacion.getObservaciones());
+
+                BigDecimal monto = vacunacion.getMonto();
+                if (monto == null) {
+                    monto = BigDecimal.ZERO;
+                    vacunacion.setMonto(monto);
+                }
+                ps.setBigDecimal(8, monto);
 
                 ps.executeUpdate();
 
@@ -91,7 +99,8 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
     @Override
     public void actualizar(int idUsuario, Vacunacion vacunacion) throws SQLException {
         String update = "UPDATE gallinero.vacunacion SET nro_lote = ?, fecha_vacunacion = ?, tipo_vacuna = ?, "
-                + "dosis_o_via = ?, proxima_fecha = ?, observaciones = ? WHERE id_vacunacion = ? AND id_usuario = ?";
+                + "dosis_o_via = ?, proxima_fecha = ?, observaciones = ?, monto = ? "
+                + "WHERE id_vacunacion = ? AND id_usuario = ?";
 
         try (Connection conexion = DatabaseConfig.getConnection()) {
             conexion.setAutoCommit(false);
@@ -106,8 +115,14 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
                     ps.setNull(5, Types.DATE);
                 }
                 ps.setString(6, vacunacion.getObservaciones());
-                ps.setInt(7, vacunacion.getIdVacunacion());
-                ps.setInt(8, idUsuario);
+                BigDecimal monto = vacunacion.getMonto();
+                if (monto == null) {
+                    monto = BigDecimal.ZERO;
+                    vacunacion.setMonto(monto);
+                }
+                ps.setBigDecimal(7, monto);
+                ps.setInt(8, vacunacion.getIdVacunacion());
+                ps.setInt(9, idUsuario);
 
                 int filasAfectadas = ps.executeUpdate();
                 if (filasAfectadas == 0) {
@@ -226,7 +241,12 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
 
         String observaciones = rs.getString("observaciones");
 
-        return new Vacunacion(idVacunacion, nroLote, fechaVacunacion, tipoVacuna, dosisOVia, proximaFecha, observaciones);
+        BigDecimal monto = rs.getBigDecimal("monto");
+        if (monto == null) {
+            monto = BigDecimal.ZERO;
+        }
+
+        return new Vacunacion(idVacunacion, nroLote, fechaVacunacion, tipoVacuna, dosisOVia, proximaFecha, observaciones, monto);
     }
 
     /**
@@ -242,6 +262,31 @@ public class VacunacionDAOjdbc implements VacunacionDAO {
              PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapearVacunacion(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Vacunacion> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException {
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.vacunacion "
+                + "WHERE id_usuario = ? AND fecha_vacunacion BETWEEN ? AND ? "
+                + "ORDER BY fecha_vacunacion ASC, id_vacunacion ASC";
+        List<Vacunacion> list = new LinkedList<>();
+
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement ps = connection.prepareStatement(query)) {
+
+            ps.setInt(1, idUsuario);
+            ps.setDate(2, Date.valueOf(fechaDesde));
+            ps.setDate(3, Date.valueOf(fechaHasta));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapearVacunacion(rs));

@@ -31,7 +31,7 @@ import java.util.Optional;
  */
 public class PedidoDAOjdbc implements PedidoDAO {
 
-    private static final String COLUMNAS = "id_pedido, fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, vendido";
+    private static final String COLUMNAS = "id_pedido, fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, estado";
 
     /**
      * {@inheritDoc}
@@ -42,7 +42,7 @@ public class PedidoDAOjdbc implements PedidoDAO {
      */
     @Override
     public void insertarPedido(int idUsuario, Pedido pedido) throws SQLException {
-        String insert = "INSERT INTO gallinero.pedido (id_usuario, fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, vendido) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String insert = "INSERT INTO gallinero.pedido (id_usuario, fecha_pedido, cantidad_maples, tipo_maple_pedido, precio_por_maple, cliente, estado) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
@@ -53,7 +53,7 @@ public class PedidoDAOjdbc implements PedidoDAO {
                 ps.setString(4, pedido.getTipoMaplePedido());
                 ps.setBigDecimal(5, pedido.getPrecioPorMaple());
                 ps.setString(6, pedido.getCliente());
-                ps.setBoolean(7, pedido.isVendido());
+                ps.setString(7, pedido.getEstado());
 
                 ps.executeUpdate();
 
@@ -81,7 +81,7 @@ public class PedidoDAOjdbc implements PedidoDAO {
     @Override
     public void actualizar(int idUsuario, Pedido pedido) throws SQLException {
         String update = "UPDATE gallinero.pedido SET fecha_pedido = ?, cantidad_maples = ?, tipo_maple_pedido = ?, "
-                + "precio_por_maple = ?, cliente = ?, vendido = ? WHERE id_pedido = ? AND id_usuario = ?";
+                + "precio_por_maple = ?, cliente = ?, estado = ? WHERE id_pedido = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
@@ -95,7 +95,7 @@ public class PedidoDAOjdbc implements PedidoDAO {
                 } else {
                     ps.setNull(5, Types.VARCHAR);
                 }
-                ps.setBoolean(6, pedido.isVendido());
+                ps.setString(6, pedido.getEstado());
                 ps.setInt(7, pedido.getIdPedido());
                 ps.setInt(8, idUsuario);
 
@@ -166,13 +166,13 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public List<Pedido> listarPorEstado(int idUsuario, boolean vendido) throws SQLException {
+    public List<Pedido> listarPorEstado(int idUsuario, String estado) throws SQLException {
         List<Pedido> list = new LinkedList<>();
-        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE vendido = ? AND id_usuario = ? ORDER BY fecha_pedido ASC, id_pedido ASC";
+        String query = "SELECT " + COLUMNAS + " FROM gallinero.pedido WHERE estado = ? AND id_usuario = ? ORDER BY fecha_pedido ASC, id_pedido ASC";
 
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement ps = connection.prepareStatement(query)) {
-            ps.setBoolean(1, vendido);
+            ps.setString(1, estado);
             ps.setInt(2, idUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -215,14 +215,15 @@ public class PedidoDAOjdbc implements PedidoDAO {
      * </p>
      */
     @Override
-    public boolean marcarComoVendido(int idUsuario, int idPedido) throws SQLException {
-        String update = "UPDATE gallinero.pedido SET vendido = TRUE WHERE id_pedido = ? AND id_usuario = ?";
+    public boolean actualizarEstado(int idUsuario, int idPedido, String estado) throws SQLException {
+        String update = "UPDATE gallinero.pedido SET estado = ? WHERE id_pedido = ? AND id_usuario = ?";
 
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(update)) {
-                ps.setInt(1, idPedido);
-                ps.setInt(2, idUsuario);
+                ps.setString(1, estado);
+                ps.setInt(2, idPedido);
+                ps.setInt(3, idUsuario);
                 int filasAfectadas = ps.executeUpdate();
                 connection.commit();
                 return filasAfectadas > 0;
@@ -248,8 +249,8 @@ public class PedidoDAOjdbc implements PedidoDAO {
         String tipoMaplePedido = rs.getString("tipo_maple_pedido");
         BigDecimal precioPorMaple = rs.getBigDecimal("precio_por_maple");
         String cliente = rs.getString("cliente");
-        boolean vendido = rs.getBoolean("vendido");
+        String estado = rs.getString("estado");
 
-        return new Pedido(idPedido, fechaPedido, cantidadMaples, tipoMaplePedido, precioPorMaple, cliente, vendido);
+        return new Pedido(idPedido, fechaPedido, cantidadMaples, tipoMaplePedido, precioPorMaple, cliente, estado);
     }
 }

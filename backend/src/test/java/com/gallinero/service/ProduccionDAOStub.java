@@ -140,12 +140,12 @@ public class ProduccionDAOStub implements ProduccionDAO {
                     && guardada.getFechaProduccion().equals(produccion.getFechaProduccion())) {
                 guardada.setCantidadMaples(produccion.getCantidadMaples());
                 guardada.setCantidadHuevos(produccion.getCantidadHuevos());
-                guardada.setMaplesJumbo(produccion.getMaplesJumbo());
-                guardada.setMaplesExtra(produccion.getMaplesExtra());
-                guardada.setMaplesGrande(produccion.getMaplesGrande());
-                guardada.setMaplesMediano(produccion.getMaplesMediano());
-                guardada.setMaplesMedianito(produccion.getMaplesMedianito());
-                guardada.setMaplesPrepostura(produccion.getMaplesPrepostura());
+                guardada.setHuevosJumbo(produccion.getHuevosJumbo());
+                guardada.setHuevosExtra(produccion.getHuevosExtra());
+                guardada.setHuevosGrande(produccion.getHuevosGrande());
+                guardada.setHuevosMediano(produccion.getHuevosMediano());
+                guardada.setHuevosMedianito(produccion.getHuevosMedianito());
+                guardada.setHuevosPrepostura(produccion.getHuevosPrepostura());
                 return;
             }
         }
@@ -174,12 +174,12 @@ public class ProduccionDAOStub implements ProduccionDAO {
                 produccion.getNroLote(),
                 produccion.getCantidadMaples(),
                 produccion.getCantidadHuevos(),
-                produccion.getMaplesJumbo(),
-                produccion.getMaplesExtra(),
-                produccion.getMaplesGrande(),
-                produccion.getMaplesMediano(),
-                produccion.getMaplesMedianito(),
-                produccion.getMaplesPrepostura()
+                produccion.getHuevosJumbo(),
+                produccion.getHuevosExtra(),
+                produccion.getHuevosGrande(),
+                produccion.getHuevosMediano(),
+                produccion.getHuevosMedianito(),
+                produccion.getHuevosPrepostura()
         );
     }
 }

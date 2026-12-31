@@ -70,4 +70,15 @@ public interface VacunacionDAO {
      * @throws SQLException Si ocurre un error al consultar la base de datos.
      */
     List<Vacunacion> listarTodas(int idUsuario) throws SQLException;
+
+    /**
+     * Lista las vacunaciones cuya fecha de aplicación se encuentra dentro de un rango inclusivo.
+     *
+     * @param idUsuario   Identificador del usuario propietario de las vacunaciones.
+     * @param fechaDesde  Fecha inicial del período (inclusive).
+     * @param fechaHasta  Fecha final del período (inclusive).
+     * @return Lista de {@link Vacunacion} ordenadas por fecha ascendente.
+     * @throws SQLException Si ocurre un error al consultar la base de datos.
+     */
+    List<Vacunacion> listarPorRangoFechas(int idUsuario, LocalDate fechaDesde, LocalDate fechaHasta) throws SQLException;
 }

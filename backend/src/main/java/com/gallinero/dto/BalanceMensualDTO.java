@@ -12,6 +12,7 @@ public class BalanceMensualDTO {
     private BigDecimal totalIngresos;
     private BigDecimal totalAlimento;
     private BigDecimal totalGastosGenerales;
+    private BigDecimal totalVacunacion;
     private BigDecimal balanceNeto;
 
     /**
@@ -28,16 +29,18 @@ public class BalanceMensualDTO {
      * @param totalIngresos         Total de ingresos del período.
      * @param totalAlimento         Total gastado en alimento del período.
      * @param totalGastosGenerales  Total de gastos generales del período.
+     * @param totalVacunacion       Total gastado en vacunaciones del período.
      * @param balanceNeto           Balance neto del período.
      */
     public BalanceMensualDTO(Integer anio, Integer mes, BigDecimal totalIngresos,
                              BigDecimal totalAlimento, BigDecimal totalGastosGenerales,
-                             BigDecimal balanceNeto) {
+                             BigDecimal totalVacunacion, BigDecimal balanceNeto) {
         this.anio = anio;
         this.mes = mes;
         this.totalIngresos = totalIngresos;
         this.totalAlimento = totalAlimento;
         this.totalGastosGenerales = totalGastosGenerales;
+        this.totalVacunacion = totalVacunacion;
         this.balanceNeto = balanceNeto;
     }
 
@@ -79,6 +82,14 @@ public class BalanceMensualDTO {
 
     public void setTotalGastosGenerales(BigDecimal totalGastosGenerales) {
         this.totalGastosGenerales = totalGastosGenerales;
+    }
+
+    public BigDecimal getTotalVacunacion() {
+        return totalVacunacion;
+    }
+
+    public void setTotalVacunacion(BigDecimal totalVacunacion) {
+        this.totalVacunacion = totalVacunacion;
     }
 
     public BigDecimal getBalanceNeto() {

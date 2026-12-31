@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS gallinero.vacunacion (
     dosis_o_via VARCHAR(50),
     proxima_fecha DATE,
     observaciones TEXT,
+    monto NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    CONSTRAINT chk_vacunacion_monto CHECK (monto >= 0),
     CONSTRAINT fk_vacunacion_lote FOREIGN KEY (id_usuario, nro_lote)
         REFERENCES gallinero.lote(id_usuario, nro_lote) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_vacunacion_usuario FOREIGN KEY (id_usuario)
@@ -115,7 +117,8 @@ CREATE TABLE IF NOT EXISTS gallinero.pedido (
     tipo_maple_pedido gallinero.tipo_maple NOT NULL,
     precio_por_maple NUMERIC(10, 2) NOT NULL CHECK (precio_por_maple >= 0),
     cliente VARCHAR(50),
-    vendido BOOLEAN NOT NULL DEFAULT FALSE,
+    estado VARCHAR(10) NOT NULL DEFAULT 'PENDIENTE',
+    CONSTRAINT chk_pedido_estado CHECK (estado IN ('PENDIENTE', 'ENTREGADO', 'VENDIDO')),
     CONSTRAINT fk_pedido_usuario FOREIGN KEY (id_usuario)
         REFERENCES gallinero.usuario(id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -134,8 +137,8 @@ CREATE INDEX IF NOT EXISTS idx_pedido_usuario_fecha
     ON gallinero.pedido (id_usuario, fecha_pedido);
 CREATE INDEX IF NOT EXISTS idx_pedido_fecha
     ON gallinero.pedido (fecha_pedido);
-CREATE INDEX IF NOT EXISTS idx_pedido_vendido
-    ON gallinero.pedido (vendido);
+CREATE INDEX IF NOT EXISTS idx_pedido_estado
+    ON gallinero.pedido (estado);
 
 CREATE INDEX IF NOT EXISTS idx_produccion_usuario_lote
     ON gallinero.produccion (id_usuario, nro_lote);
