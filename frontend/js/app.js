@@ -21,10 +21,19 @@
         { valor: "LOHMANN_BROWN", etiqueta: "Lohmann Brown" }
     ];
 
+    const ETIQUETAS_TIPO_MAPLE = {
+        prepostura: "Prepostura",
+        medianito: "Chico",
+        mediano: "Mediano",
+        grande: "Grande",
+        extra: "Extra",
+        jumbo: "Jumbo"
+    };
+
     const TIPOS_MAPLE = [
         "prepostura", "medianito", "mediano", "grande", "extra", "jumbo"
     ].map(function (tipo) {
-        return { valor: tipo, etiqueta: tipo.charAt(0).toUpperCase() + tipo.slice(1) };
+        return { valor: tipo, etiqueta: ETIQUETAS_TIPO_MAPLE[tipo] };
     });
 
     const ESTADOS_PEDIDO = [
@@ -125,12 +134,12 @@
             campos: [
                 { nombre: "fechaProduccion", etiqueta: "Fecha de producción", tipo: "date", requerido: true, max: fechaHoy(), valorPorDefecto: fechaHoy() },
                 { nombre: "nroLote", etiqueta: "Número de lote", tipo: "number", requerido: true, min: "1", paso: "1" },
-                { nombre: "huevosJumbo", etiqueta: "Huevos jumbo", tipo: "number", min: "0", paso: "1", placeholder: "0" },
-                { nombre: "huevosExtra", etiqueta: "Huevos extra", tipo: "number", min: "0", paso: "1", placeholder: "0" },
-                { nombre: "huevosGrande", etiqueta: "Huevos grande", tipo: "number", min: "0", paso: "1", placeholder: "0" },
-                { nombre: "huevosMediano", etiqueta: "Huevos mediano", tipo: "number", min: "0", paso: "1", placeholder: "0" },
-                { nombre: "huevosMedianito", etiqueta: "Huevos medianito", tipo: "number", min: "0", paso: "1", placeholder: "0" },
-                { nombre: "huevosPrepostura", etiqueta: "Huevos prepostura", tipo: "number", min: "0", paso: "1", placeholder: "0" },
+                { nombre: "huevosJumbo", etiqueta: "Huevos jumbo", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
+                { nombre: "huevosExtra", etiqueta: "Huevos extra", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
+                { nombre: "huevosGrande", etiqueta: "Huevos grande", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
+                { nombre: "huevosMediano", etiqueta: "Huevos mediano", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
+                { nombre: "huevosMedianito", etiqueta: "Huevos chico", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
+                { nombre: "huevosPrepostura", etiqueta: "Huevos prepostura", tipo: "number", min: "0", paso: "1", placeholder: "0", maplesHuevos: true },
                 { nombre: "cantidadHuevos", etiqueta: "Total de huevos", tipo: "number", soloLectura: true, valorPorDefecto: "0" },
                 { nombre: "cantidadMaples", etiqueta: "Cantidad de maples (÷ 30)", tipo: "number", soloLectura: true, valorPorDefecto: "0" }
             ],
@@ -139,12 +148,24 @@
                 crearColumna("nroLote", "Lote"),
                 crearColumna("cantidadHuevos", "Huevos"),
                 crearColumna("cantidadMaples", "Maples"),
-                crearColumna("huevosJumbo", "Jumbo"),
-                crearColumna("huevosExtra", "Extra"),
-                crearColumna("huevosGrande", "Grande"),
-                crearColumna("huevosMediano", "Mediano"),
-                crearColumna("huevosMedianito", "Medianito"),
-                crearColumna("huevosPrepostura", "Prepostura")
+                crearColumna("huevosJumbo", "Jumbo", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosJumbo);
+                }),
+                crearColumna("huevosExtra", "Extra", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosExtra);
+                }),
+                crearColumna("huevosGrande", "Grande", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosGrande);
+                }),
+                crearColumna("huevosMediano", "Mediano", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosMediano);
+                }),
+                crearColumna("huevosMedianito", "Chico", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosMedianito);
+                }),
+                crearColumna("huevosPrepostura", "Prepostura", null, function (fila) {
+                    return formatearHuevosYMaples(fila.huevosPrepostura);
+                })
             ]
         },
         bajas: {
@@ -404,7 +425,21 @@
                 || clave === "fechaCompra" || clave === "fechaPedido" || clave === "fechaGasto") {
             return formatearFecha(valor);
         }
+        if (clave === "tipoMaplePedido") {
+            return ETIQUETAS_TIPO_MAPLE[valor] || valor;
+        }
         return valor;
+    }
+
+    function formatearHuevosYMaples(cantidad) {
+        if (cantidad === null || cantidad === undefined || cantidad === "") {
+            return "—";
+        }
+        const numero = Number(cantidad);
+        if (!Number.isFinite(numero)) {
+            return String(cantidad);
+        }
+        return cantidad + " huevos · " + (numero / 30).toFixed(2) + " maples";
     }
 
     function crearTabla(columnas, filas, conAcciones, accionesPorFila, mensajeVacio) {
@@ -589,7 +624,12 @@
         ];
         let totalHuevos = 0;
         nombres.forEach(function (nombre) {
-            totalHuevos += obtenerCantidadHuevos(formulario.elements[nombre]);
+            const cantidad = obtenerCantidadHuevos(formulario.elements[nombre]);
+            totalHuevos += cantidad;
+            const ayuda = formulario.querySelector('[data-maples-huevos="' + nombre + '"]');
+            if (ayuda) {
+                ayuda.textContent = (cantidad / 30).toFixed(2) + " maples";
+            }
         });
         const total = formulario.elements["cantidadHuevos"];
         const maples = formulario.elements["cantidadMaples"];
@@ -646,6 +686,13 @@
             });
         }
         contenedor.appendChild(control);
+        if (campo.maplesHuevos === true) {
+            contenedor.appendChild(crearElemento("small", {
+                clase: "campo-ayuda",
+                "data-maples-huevos": campo.nombre,
+                texto: "0.00 maples"
+            }));
+        }
         if (campo.ayuda) {
             contenedor.appendChild(crearElemento("small", { clase: "campo-ayuda", texto: campo.ayuda }));
         }
